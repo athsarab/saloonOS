@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import { parse } from 'dotenv';
 import argon2 from 'argon2';
 
 const config = parse(readFileSync(path.resolve(__dirname, '../../api/.env')));
-const db = new PrismaClient({ datasources: { db: { url: process.env.POS_TEST_DATABASE_URL || config.DATABASE_URL } } });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.POS_TEST_DATABASE_URL || config.DATABASE_URL }) });
 const tenantId = randomUUID(), otherTenant = randomUUID(), branchId = randomUUID(), otherBranch = randomUUID(), userId = randomUUID(), cashierId = randomUUID();
 const password = randomBytes(18).toString('hex') + '1!';
 const email = 'phase4-browser-' + userId + '@example.invalid';
