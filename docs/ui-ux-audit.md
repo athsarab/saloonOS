@@ -67,7 +67,7 @@ Customers list/create, services/catalog management, inventory, staff and schedul
 | 2 | Reusable `App*` components in `src/components/`. Legacy `ui.tsx`, `PosSheet`, `OfflineBanner` become thin re-exports so POS/Sales/Sync keep working without rewrites. | 1–5, 22 |
 | 3 | Five-destination bottom bar (Home, Appointments, POS, Customers, More) via a custom tab bar that highlights the parent destination for sub-screens, filters by role, and hosts the offline banner above it. `backBehavior="history"`. Existing route paths unchanged. | 6–10 |
 | 4 | New **Customers** screen (search, list, add customer) on the existing `/v1/salon/customers` API. | 7 |
-| 5 | New **More** screen listing only implemented, role-permitted destinations. Settings becomes a real Business settings screen (profile and branches, read-only). | 6, 8 |
+| 5 | New **More** screen listing only implemented, role-permitted destinations. Settings is a Business settings screen with permission-gated branch, catalog, and staff creation. | 6, 8 |
 | 6 | Auth screens rebuilt on shared components with inline validation, autofill hints, password toggle, guarded submission, friendly error mapping (`src/lib/errors.ts`). | 12–18 |
 | 7 | Welcome redirects authenticated users into the app. | 11 |
 | 8 | Role-aware dashboard: greeting + business context, compact today summary, alerts, quick actions, next appointments, recent sales, pull-to-refresh. | 19–21 |
