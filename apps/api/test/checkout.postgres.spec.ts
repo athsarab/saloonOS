@@ -49,7 +49,7 @@ run('Checkout PostgreSQL transactions (isolated test business)', () => {
     const config = parse(readFileSync(join(__dirname, '..', '.env')));
     const url = process.env.POS_TEST_DATABASE_URL || config.DATABASE_URL;
     if (!url) throw new Error('A development database URL is required for PostgreSQL checkout tests');
-    db = new DatabaseService({ datasources: { db: { url } } });
+    db = new DatabaseService(url);
     await db.$connect();
     service = new CheckoutService(db);
     offline = new OfflineService(db, service);

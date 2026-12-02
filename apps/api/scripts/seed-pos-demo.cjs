@@ -4,11 +4,12 @@ const { join } = require('node:path');
 const { randomBytes, randomUUID } = require('node:crypto');
 const { parse } = require('dotenv');
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
 const argon2 = require('argon2');
 async function main() {
   const config = parse(readFileSync(join(__dirname, '..', '.env')));
   if (config.NODE_ENV === 'production' || process.env.NODE_ENV === 'production') throw new Error('Demo data is disabled in production');
-  const db = new PrismaClient({ datasources: { db: { url: config.DATABASE_URL } } });
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: config.DATABASE_URL }) });
   const suffix = randomUUID().slice(0, 8), password = randomBytes(18).toString('base64url') + '1!';
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
   try {

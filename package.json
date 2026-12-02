@@ -42,19 +42,24 @@
     "apps/api",
     "apps/web"
   ],
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.10"
+    }
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "api:typecheck": "tsc --noEmit -p apps/api/tsconfig.json",
+    "api:typecheck": "npm run prisma:generate --workspace @salonos/api && tsc --noEmit -p apps/api/tsconfig.json",
     "api:dev": "npm run start:dev --workspace @salonos/api",
     "api:build": "npm run build --workspace @salonos/api",
     "api:test": "npm run test --workspace @salonos/api",
     "api:prisma:generate": "npm run prisma:generate --workspace @salonos/api",
     "api:prisma:migrate": "npm run prisma:migrate --workspace @salonos/api",
-    "api:pos:demo": "node apps/api/scripts/seed-pos-demo.cjs",
+    "api:pos:demo": "npm run prisma:generate --workspace @salonos/api && node apps/api/scripts/seed-pos-demo.cjs",
     "lint": "expo lint",
     "pos:web": "npm run dev --workspace @salonos/web",
     "pos:web:build": "npm run build --workspace @salonos/web",

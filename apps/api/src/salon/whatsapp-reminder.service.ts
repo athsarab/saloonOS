@@ -8,7 +8,7 @@ const REMINDER_WINDOW_MINUTES = 30;
 @Injectable()
 export class WhatsappReminderService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WhatsappReminderService.name);
-  private timer?: NodeJS.Timeout;
+  private timer?: ReturnType<typeof setInterval>;
   private running = false;
 
   constructor(private readonly db: DatabaseService, private readonly config: ConfigService) {}
