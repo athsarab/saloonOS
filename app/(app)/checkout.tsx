@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   itemIcon: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   itemContent: { flex: 1, gap: spacing.xs }, itemTitleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm }, itemMeta: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   addIcon: { alignItems: 'center', borderRadius: radius.sm, height: 36, justifyContent: 'center', width: 36 }, cartAccess: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs, minHeight: 44, minWidth: 44, justifyContent: 'center' }, cartBar: { padding: spacing.lg, gap: spacing.sm, borderTopWidth: 1 },
-  gap: { gap: spacing.md }, line: { gap: spacing.sm, paddingBottom: spacing.xl, borderBottomWidth: 1 }, quantity: { minWidth: 32, minHeight: 38, alignItems: 'center', justifyContent: 'center' },
+  gap: { gap: spacing.md }, line: { gap: spacing.sm, paddingBottom: spacing.xl, borderBottomWidth: 1 }, quantity: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   quantityValue: { minWidth: 20, ...type.bodyStrong }, success: { gap: spacing.lg, padding: spacing.xxl, borderRadius: radius.xl },
   cartSummary: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   lineHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm }, lineCopy: { flex: 1, gap: spacing.xs }, quantityControls: { alignItems: 'center', borderRadius: radius.pill, flexDirection: 'row' },
