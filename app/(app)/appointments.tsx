@@ -73,6 +73,17 @@ export default function AppointmentsScreen() {
               </View>
               <AppSearchBar value={search} onChangeText={setSearch} placeholder="Search customer, service or staff" />
               <StatusDropdown value={status} onChange={setStatus} />
+              {!appointments.isPending && !appointments.isError ? (
+                <View style={[styles.daySummary, { backgroundColor: colors.primarySoft }]}>
+                  <View style={[styles.daySummaryIcon, { backgroundColor: colors.surface }]}><CalendarDays color={colors.primary} size={iconSize.md} /></View>
+                  <View style={styles.daySummaryCopy}>
+                    <Text style={[type.bodyStrong, { color: colors.text }]}>Daily schedule</Text>
+                    <Text style={[type.caption, { color: colors.textMuted }]}>
+                      {filtered.length} {filtered.length === 1 ? 'appointment' : 'appointments'} shown · {filtered.filter((item) => item.status === 'COMPLETED').length} completed
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
             </View>
           }
           ListEmptyComponent={
@@ -194,7 +205,7 @@ function DateTimePickerModal({ type: pickerType, value, onClose, onChange }: { t
   return <Modal visible={pickerType !== null} transparent animationType="fade" onRequestClose={onClose}>
     <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
       <View style={[styles.pickerModal, { backgroundColor: colors.surfaceRaised }]}>
-        <View style={styles.modalHeader}><View><Text style={[type.heading, { color: colors.text }]}>{isDate ? 'Choose date' : 'Choose start time'}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{isDate ? 'Select the appointment day' : 'Select a convenient time'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close picker" onPress={onClose}><Text style={[type.heading, { color: colors.textMuted }]}>×</Text></Pressable></View>
+        <View style={styles.modalHeader}><View><Text style={[type.heading, { color: colors.text }]}>{isDate ? 'Choose date' : 'Choose start time'}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{isDate ? 'Select the appointment day' : 'Select a convenient time'}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close picker" onPress={onClose} style={styles.modalClose}><Text style={[type.heading, { color: colors.textMuted }]}>×</Text></Pressable></View>
         {isDate ? <View style={styles.datePickerBody}>
           <View style={styles.dateNav}><Pressable onPress={() => shiftDate(-1)} style={styles.dateNavButton}><ChevronLeft color={colors.text} size={iconSize.md} /></Pressable><Text style={[type.bodyStrong, { color: colors.text }]}>{date.toLocaleDateString('en-LK', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</Text><Pressable onPress={() => shiftDate(1)} style={styles.dateNavButton}><ChevronRight color={colors.text} size={iconSize.md} /></Pressable></View>
           <Pressable onPress={() => setDraft(dateKey(new Date()))} style={[styles.todayButton, { backgroundColor: colors.primarySoft }]}><Text style={[type.bodyStrong, { color: colors.primary }]}>Today</Text></Pressable>
@@ -239,7 +250,10 @@ function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; 
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 }, content: { gap: spacing.md, padding: spacing.lg, paddingBottom: layout.screenBottomInset }, header: { gap: spacing.md }, dateBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }, iconButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, chip: { borderRadius: radius.pill, borderWidth: 1, minHeight: 36, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }, cardGap: { marginTop: spacing.sm }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 72, padding: spacing.lg }, copy: { flex: 1, gap: spacing.xs }, sheetContent: { gap: spacing.md },
+  flex: { flex: 1 }, content: { gap: spacing.md, padding: spacing.lg, paddingBottom: layout.screenBottomInset }, header: { gap: spacing.md }, dateBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }, iconButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, chip: { alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing.md }, cardGap: { marginTop: spacing.sm }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 72, padding: spacing.lg }, copy: { flex: 1, gap: spacing.xs }, sheetContent: { gap: spacing.md },
+  daySummary: { alignItems: 'center', borderRadius: radius.lg, flexDirection: 'row', gap: spacing.md, minHeight: 68, padding: spacing.md },
+  daySummaryIcon: { alignItems: 'center', borderRadius: radius.md, height: 40, justifyContent: 'center', width: 40 },
+  daySummaryCopy: { flex: 1, gap: spacing.xxs },
   dropdownGroup: { gap: spacing.xs, zIndex: 2 },
   fieldGroup: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 54, zIndex: 2 },
   fieldLabel: { flexShrink: 0, width: 112 },
@@ -260,7 +274,8 @@ const styles = StyleSheet.create({
   datePickerBody: { alignItems: 'center', gap: spacing.lg },
   dateNav: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
   dateNavButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
-  todayButton: { borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  modalClose: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
+  todayButton: { alignItems: 'center', borderRadius: radius.pill, justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing.lg },
   timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   timeOption: { alignItems: 'center', borderRadius: radius.md, borderWidth: 1, minWidth: '30%', paddingVertical: spacing.md },
 });
