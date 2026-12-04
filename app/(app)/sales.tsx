@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowDownLeft, CalendarDays, ChevronRight, ReceiptText } from 'lucide-react-native';
 import { AppDatePicker, formatPickerDate } from '../../src/components/AppDatePicker';
+import { PaymentBreakdown } from '../../src/components/PaymentBreakdown';
 import { Button, Card, EmptyState, Field, Screen } from '../../src/components/ui';
 import { PosSheet } from '../../src/components/PosSheet';
 import { AppHeader } from '../../src/components/AppHeader';
@@ -101,10 +102,15 @@ export default function SalesScreen() {
                 <View style={styles.row}><Text style={{ color: colors.text }}>Confirmed sales</Text><Text style={{ color: colors.text }}>{report.data.salesCount}</Text></View>
                 <View style={styles.row}><Text style={{ color: colors.text }}>Gross sales</Text><Text style={{ color: colors.text }}>{lkr(report.data.grossLkr)}</Text></View>
                 <View style={styles.row}><Text style={{ color: colors.text }}>Discounts</Text><Text style={{ color: colors.text }}>{lkr(report.data.discountsLkr)}</Text></View>
+                <View style={styles.row}><Text style={{ color: colors.text }}>Tax</Text><Text style={{ color: colors.text }}>{lkr(report.data.taxLkr)}</Text></View>
                 <View style={styles.row}><Text style={{ color: colors.text }}>Collections</Text><Text style={{ color: colors.text }}>{lkr(report.data.collectedLkr)}</Text></View>
                 <View style={styles.row}><Text style={{ color: colors.text }}>Refunds paid</Text><Text style={{ color: colors.text }}>{lkr(report.data.refundsLkr)}</Text></View>
-                {Object.entries(report.data.payments).map(([method, value]) => <View style={styles.row} key={method}><Text style={{ color: colors.textMuted }}>{method.replace(/_/g, ' ')}</Text><Text style={{ color: colors.text }}>{lkr(value)}</Text></View>)}
-                <Text style={{ color: colors.accent }}>{report.data.pendingCount} pending transfers excluded from collections.</Text>
+                <View style={[styles.paymentHeading, { borderTopColor: colors.divider }]}>
+                  <Text style={[type.bodyStrong, { color: colors.text }]}>Collected by payment method</Text>
+                  <Text style={[type.caption, { color: colors.textMuted }]}>{lkr(report.data.collectedLkr)}</Text>
+                </View>
+                <PaymentBreakdown payments={report.data.payments} />
+                {report.data.pendingCount > 0 ? <Text style={{ color: colors.warning }}>{report.data.pendingCount} pending transfers excluded from collections.</Text> : null}
               </View> : null}
             </Card> : <Text style={{ color: colors.textMuted }}>Daily reports and financial adjustments are available to owners and managers.</Text>}
             <Text style={[styles.subtitle, { color: colors.text }]}>Transaction history</Text>
@@ -175,6 +181,7 @@ const styles = StyleSheet.create({
   subtitle: { ...type.heading }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: 48, borderRadius: radius.pill, padding: spacing.md, justifyContent: 'center' }, row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   report: { gap: spacing.md, paddingTop: spacing.lg }, sale: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  paymentHeading: { alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-between', paddingTop: spacing.md },
   reportDateField: { alignItems: 'center', borderRadius: radius.md, borderWidth: 1, flexDirection: 'row', gap: spacing.sm, minHeight: 54, paddingHorizontal: spacing.md },
   reportDateCopy: { flex: 1, gap: spacing.xxs },
   grow: { flex: 1, gap: spacing.xs }, pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingTop: spacing.md },
