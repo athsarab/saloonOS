@@ -16,7 +16,7 @@ export type Sale = {
 };
 export type Shift = { id: string; openingAmountLkr: string; cashSalesLkr: string; cashRefundsLkr: string; expectedClosingLkr: string; differenceLkr: string | null; status: string; openedAt: string };
 export type Quote = { subtotalLkr: string; discountLkr: string; totalLkr: string };
-export type DailyReport = { date: string; timezone: string; salesCount: number; pendingCount: number; grossLkr: string; discountsLkr: string; collectedLkr: string; refundsLkr: string; netLkr: string; payments: Record<string, string> };
+export type DailyReport = { date: string; timezone: string; salesCount: number; pendingCount: number; grossLkr: string; discountsLkr: string; taxLkr: string; collectedLkr: string; refundsLkr: string; netLkr: string; payments: Record<string, string> };
 export type CheckoutRequest = {
   branchId: string; customerId?: string; discountLkr: string; paymentMethod: 'CASH' | 'BANK_TRANSFER';
   cashReceivedLkr?: string; bankReference?: string; expectedTotalLkr?: string;

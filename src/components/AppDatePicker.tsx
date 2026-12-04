@@ -30,7 +30,7 @@ export function AppDatePicker({ visible, value, onClose, onChange }: { visible: 
       <View style={[styles.modal, { backgroundColor: colors.surfaceRaised }]}>
         <View style={styles.header}>
           <View><Text style={[type.heading, { color: colors.text }]}>Choose date</Text><Text style={[type.caption, { color: colors.textMuted }]}>Select the report day</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" onPress={onClose}><Text style={[type.heading, { color: colors.textMuted }]}>×</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close date picker" onPress={onClose} style={styles.close}><Text style={[type.heading, { color: colors.textMuted }]}>×</Text></Pressable>
         </View>
         <View style={styles.body}>
           <View style={styles.dateNav}>
@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' },
   body: { alignItems: 'center', gap: spacing.lg },
   dateNav: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
+  close: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
   navButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
-  today: { borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  today: { alignItems: 'center', borderRadius: radius.pill, justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing.lg },
 });

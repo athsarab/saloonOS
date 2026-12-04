@@ -9,6 +9,7 @@ import { AppSectionHeader } from '../../src/components/AppSectionHeader';
 import { AppEmptyState, AppErrorState, AppLoadingState } from '../../src/components/AppStates';
 import { AppStatusBadge } from '../../src/components/AppStatusBadge';
 import { AppointmentRow } from '../../src/components/AppointmentRow';
+import { PaymentBreakdown } from '../../src/components/PaymentBreakdown';
 import { ProfileAvatar } from '../../src/components/ProfileAvatar';
 import { Screen } from '../../src/components/ui';
 import { useBranches, useCurrentShift, useDailyReport, useSalesHistory } from '../../src/lib/checkout-api';
@@ -92,7 +93,10 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View style={styles.brandRow}>
               <Image source={require('../../assets/logo 2.png')} style={styles.brandIcon} />
-              <Text style={[styles.brandName, { color: colors.text }]}>saloon<Text style={{ color: colors.primary }}>OS</Text></Text>
+              <View style={styles.brandCopy}>
+                <Text style={[styles.brandCompany, { color: colors.primary }]}>KLYVERO</Text>
+                <Text style={[styles.brandName, { color: colors.text }]}>SalonOS</Text>
+              </View>
               <View style={styles.headerSpacer} />
               <View style={styles.notification}><View style={[styles.notificationDot, { backgroundColor: colors.danger }]} /><AlertTriangle color={colors.text} size={22} /></View>
               <ProfileAvatar name={user?.displayName ?? profile.data?.name} onPress={() => router.navigate('/(app)/more')} />
@@ -114,6 +118,43 @@ export default function HomeScreen() {
             onRetry={() => void stats.refetch()}
             net={report.data ? lkr(report.data.netLkr) : canReport && (report.isPending && !!branch) ? '…' : canReport && report.isError ? 'Unavailable' : undefined}
           />
+
+          {canReport && branch ? (
+            <Section title="Today’s performance" actionLabel="Reports →" onAction={() => router.push('/(app)/sales')}>
+              <AppCard>
+                {report.isPending ? <AppLoadingState compact label="Loading today’s report…" /> : report.isError ? (
+                  <AppErrorState compact title="Couldn’t load today’s report" message={friendlyError(report.error, { fallback: 'Please try again.' })} onRetry={() => void report.refetch()} retrying={report.isFetching} />
+                ) : report.data ? (
+                  <>
+                    <View style={styles.analyticsHeading}>
+                      <View style={styles.analyticsCopy}>
+                        <Text style={[type.heading, { color: colors.text }]}>Revenue breakdown</Text>
+                        <Text style={[type.caption, { color: colors.textMuted }]}>{report.data.date} · {report.data.timezone}</Text>
+                      </View>
+                      <AppStatusBadge label={`${report.data.salesCount} ${report.data.salesCount === 1 ? 'sale' : 'sales'}`} tone="accent" />
+                    </View>
+                    <View style={styles.analyticsGrid}>
+                      <AnalyticsMetric label="Gross sales" value={lkr(report.data.grossLkr)} />
+                      <AnalyticsMetric label="Discounts" value={lkr(report.data.discountsLkr)} />
+                      <AnalyticsMetric label="Collected" value={lkr(report.data.collectedLkr)} />
+                      <AnalyticsMetric label="Refunds" value={lkr(report.data.refundsLkr)} />
+                    </View>
+                    <View style={[styles.analyticsDivider, { backgroundColor: colors.divider }]} />
+                    <View style={styles.analyticsHeading}>
+                      <Text style={[type.bodyStrong, { color: colors.text }]}>Collected by payment method</Text>
+                      <Text style={[type.caption, { color: colors.textMuted }]}>{lkr(report.data.collectedLkr)}</Text>
+                    </View>
+                    <PaymentBreakdown payments={report.data.payments} />
+                    {report.data.pendingCount > 0 ? (
+                      <Text style={[type.caption, { color: colors.warning }]}>
+                        {report.data.pendingCount} pending {report.data.pendingCount === 1 ? 'transfer is' : 'transfers are'} excluded from collected revenue.
+                      </Text>
+                    ) : null}
+                  </>
+                ) : null}
+              </AppCard>
+            </Section>
+          ) : null}
 
           {alerts.length ? (
             <AppCard padded={false} style={{ borderColor: colors.warningSoft }}>
@@ -218,15 +259,11 @@ function TodaySummary({ role, canReport, stats, statsError, onRetry, net }: Summ
           <CalendarDays color={colors.onPrimary} size={24} />
           <Text style={[type.heading, { color: colors.onPrimary }]}>{role === 'OWNER' || role === 'MANAGER' ? "Today's Revenue" : role === 'CASHIER' ? 'Till today' : 'Your day'}</Text>
         </View>
-        <View style={styles.summarySpark}>
-          <View style={styles.sparkLine} />
-          <View style={[styles.sparkPoint, { backgroundColor: colors.onPrimary }]} />
-        </View>
       </View>
       {canReport && net !== undefined ? (
         <View accessible accessibilityLabel={`Net sales today: ${net}`} style={styles.net}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.revenue, { color: colors.onPrimary }]}>{net}</Text>
-          <View style={styles.changePill}><Text style={[type.caption, { color: colors.onPrimary }]}>↗  0% vs yesterday</Text></View>
+        <Text style={[type.caption, { color: colors.onPrimary, opacity: 0.82 }]}>Net confirmed collections after refunds</Text>
         </View>
       ) : null}
       {statsError ? <AppErrorState compact title="Couldn’t load today’s numbers" message={statsError} onRetry={onRetry} /> : (
@@ -236,6 +273,16 @@ function TodaySummary({ role, canReport, stats, statsError, onRetry, net }: Summ
           <SummaryMetric icon={<CheckCircle2 color={colors.primary} size={24} />} label="Completed" value={stats?.completed} />
         </View>
       )}
+    </View>
+  );
+}
+
+function AnalyticsMetric({ label, value }: { label: string; value: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.analyticsMetric, { backgroundColor: colors.surfaceMuted }]}>
+      <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>{value}</Text>
     </View>
   );
 }
@@ -265,22 +312,20 @@ const styles = StyleSheet.create({
   header: { gap: spacing.sm, minHeight: 212, overflow: 'hidden', position: 'relative' },
   brandRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, zIndex: 1 },
   brandIcon: { borderRadius: radius.pill, height: 38, width: 38 },
-  brandName: { fontSize: 22, fontWeight: '700', letterSpacing: -0.8 },
+  brandCopy: { gap: spacing.xxs },
+  brandCompany: { fontSize: 10, fontWeight: '700', letterSpacing: 1.6 },
+  brandName: { fontSize: 18, fontWeight: '700', letterSpacing: -0.4 },
   headerSpacer: { flex: 1 },
   notification: { alignItems: 'center', height: 42, justifyContent: 'center', position: 'relative', width: 42 },
   notificationDot: { borderRadius: radius.pill, height: 8, position: 'absolute', right: 7, top: 5, width: 8, zIndex: 1 },
   heroArt: { height: 210, opacity: 0.58, position: 'absolute', right: -74, top: 35, width: 260 },
-  greeting: { fontSize: 38, fontWeight: '700', letterSpacing: -1.2, marginTop: spacing.xxl, zIndex: 1 },
+  greeting: { fontSize: 32, fontWeight: '700', letterSpacing: -0.8, marginTop: spacing.xxl, zIndex: 1 },
   locationRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs, maxWidth: '72%', zIndex: 1 },
   net: { gap: spacing.sm, paddingBottom: spacing.xl, paddingHorizontal: spacing.xl },
   summary: { borderRadius: radius.xl, overflow: 'hidden' },
-  summaryTop: { minHeight: 150, padding: spacing.xl, position: 'relative' },
+  summaryTop: { minHeight: 70, padding: spacing.xl, position: 'relative' },
   summaryTitle: { alignItems: 'center', flexDirection: 'row', gap: spacing.md },
-  revenue: { fontSize: 42, fontWeight: '700', letterSpacing: -1, marginTop: spacing.sm },
-  changePill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  summarySpark: { bottom: 20, height: 80, position: 'absolute', right: 24, width: 160 },
-  sparkLine: { borderColor: '#B9A1FF', borderTopLeftRadius: 60, borderTopRightRadius: 60, borderWidth: 3, height: 48, left: 0, position: 'absolute', top: 25, transform: [{ rotate: '-12deg' }], width: 150 },
-  sparkPoint: { borderRadius: radius.pill, height: 9, position: 'absolute', right: 0, top: 7, width: 9 },
+  revenue: { fontSize: 36, fontWeight: '700', letterSpacing: -0.8 },
   metrics: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   summaryMetrics: { borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
   summaryMetric: { alignItems: 'center', borderRightColor: '#E8E4F2', borderRightWidth: StyleSheet.hairlineWidth, flex: 1, gap: spacing.xs },
@@ -293,4 +338,9 @@ const styles = StyleSheet.create({
   actionLabel: { flex: 1 },
   featureCard: { borderRadius: radius.xl },
   section: { gap: spacing.sm },
+  analyticsHeading: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between' },
+  analyticsCopy: { flex: 1, gap: spacing.xxs },
+  analyticsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  analyticsMetric: { borderRadius: radius.md, flexBasis: '47%', flexGrow: 1, gap: spacing.xs, minHeight: 68, justifyContent: 'center', padding: spacing.md },
+  analyticsDivider: { height: StyleSheet.hairlineWidth },
 });
