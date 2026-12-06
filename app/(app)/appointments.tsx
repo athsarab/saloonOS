@@ -75,7 +75,7 @@ export default function AppointmentsScreen() {
               <StatusDropdown value={status} onChange={setStatus} />
               {!appointments.isPending && !appointments.isError ? (
                 <View style={[styles.daySummary, { backgroundColor: colors.primarySoft }]}>
-                  <View style={[styles.daySummaryIcon, { backgroundColor: colors.surface }]}><CalendarDays color={colors.primary} size={iconSize.md} /></View>
+                  <View style={[styles.daySummaryIcon, { backgroundColor: colors.surface }]}><CalendarDays color={colors.primary} size={iconSize.md} /></View> 
                   <View style={styles.daySummaryCopy}>
                     <Text style={[type.bodyStrong, { color: colors.text }]}>Daily schedule</Text>
                     <Text style={[type.caption, { color: colors.textMuted }]}>

@@ -31,3 +31,4 @@ export const env = {
   apiUrl: __DEV__ ? apiUrl ?? 'https://api.example.invalid' : requireHttpsInRelease(apiUrl ?? 'https://api.example.invalid'),
   isConfigured: Boolean(apiUrl),
 } as const;
+ 
