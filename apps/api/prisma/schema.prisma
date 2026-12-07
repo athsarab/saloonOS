@@ -257,6 +257,7 @@ model Customer {
   lastName     String?       @db.VarChar(80)
   phone        String?       @db.VarChar(32)
   email        String?       @db.VarChar(320)
+  loyaltyPoints Int          @default(0)
   notes        String?
   createdAt    DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime      @updatedAt @db.Timestamptz(3)

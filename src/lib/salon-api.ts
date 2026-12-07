@@ -71,13 +71,19 @@ export function useStaffJobs(id?: string) {
   return useQuery({ queryKey: ['salon-staff-jobs', scope, id], queryFn: () => apiRequest<StaffJobs>(`/v1/salon/staff/${id}/jobs`), enabled: !!scope && !!id });
 }
 
-export type AppointmentInput = { branchId: string; customerId: string; serviceId: string; staffProfileId?: string; startsAt: string; notes?: string };
+export type AppointmentInput = { branchId: string; customerId?: string; customer?: NewCustomer; serviceId: string; staffProfileId?: string; startsAt: string; notes?: string };
 
 export function useCreateAppointment() {
   const query = useQueryClient();
   return useMutation({
     mutationFn: (payload: AppointmentInput) => apiRequest<Appointment>('/v1/salon/appointments', { method: 'POST', body: JSON.stringify(payload) }),
-    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-appointments'] }); void query.invalidateQueries({ queryKey: ['salon-dashboard'] }); },
+    onSuccess: () => {
+      void query.invalidateQueries({ queryKey: ['salon-appointments'] });
+      void query.invalidateQueries({ queryKey: ['salon-dashboard'] });
+      void query.invalidateQueries({ queryKey: ['salon-customers'] });
+      void query.invalidateQueries({ queryKey: ['salon-customer-lookup'] });
+      void query.invalidateQueries({ queryKey: ['salon-customer'] });
+    },
     retry: false,
   });
 }
@@ -86,7 +92,13 @@ export function useUpdateAppointment() {
   const query = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...payload }: Partial<AppointmentInput> & { id: string; status?: string }) => apiRequest<Appointment>(`/v1/salon/appointments/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
-    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-appointments'] }); void query.invalidateQueries({ queryKey: ['salon-appointment'] }); void query.invalidateQueries({ queryKey: ['salon-dashboard'] }); },
+    onSuccess: () => {
+      void query.invalidateQueries({ queryKey: ['salon-appointments'] });
+      void query.invalidateQueries({ queryKey: ['salon-appointment'] });
+      void query.invalidateQueries({ queryKey: ['salon-dashboard'] });
+      void query.invalidateQueries({ queryKey: ['salon-customers'] });
+      void query.invalidateQueries({ queryKey: ['salon-customer'] });
+    },
     retry: false,
   });
 }
@@ -99,9 +111,10 @@ export type BusinessProfile = {
 export type NewBranch = { name: string; code: string; address?: string; timezone?: string };
 export type NewSalonService = { name: string; category?: string; description?: string; priceLkr: number; durationMinutes: number };
 export type NewStaffMember = { displayName: string; email: string; password: string; branchId: string; title?: string; role: 'STYLIST' | 'CASHIER' };
-export type Customer = { id: string; firstName: string; lastName: string | null; phone: string | null; email: string | null; notes: string | null; createdAt: string };
+export type Customer = { id: string; firstName: string; lastName: string | null; phone: string | null; email: string | null; loyaltyPoints?: number; _count?: { appointments: number }; notes: string | null; createdAt: string };
 export type CustomerDetail = Customer & { appointments: Appointment[] };
 export type NewCustomer = { firstName: string; lastName?: string; phone?: string; email?: string; notes?: string };
+export type CustomerSort = 'recent' | 'loyalty_asc' | 'loyalty_desc' | 'name';
 
 const useScope = () => useAuthStore((state) => state.accessToken);
 
@@ -146,13 +159,23 @@ export function useCreateStaffMember() {
   });
 }
 
-export function useCustomerList(search: string) {
+export function useCustomerList(search: string, sort: CustomerSort = 'recent') {
   const scope = useScope();
   return useQuery({
-    queryKey: ['salon-customers', scope, search],
-    queryFn: () => apiRequest<{ items: Customer[]; total: number }>(`/v1/salon/customers?limit=50&search=${encodeURIComponent(search)}`),
+    queryKey: ['salon-customers', scope, search, sort],
+    queryFn: () => apiRequest<{ items: Customer[]; total: number }>(`/v1/salon/customers?limit=50&sort=${encodeURIComponent(sort)}&search=${encodeURIComponent(search)}`),
     enabled: !!scope,
     placeholderData: (previous) => previous,
+  });
+}
+
+export function useCustomerLookup(phone: string) {
+  const scope = useScope();
+  const digits = phone.replace(/\D/g, '');
+  return useQuery({
+    queryKey: ['salon-customer-lookup', scope, digits],
+    queryFn: () => apiRequest<{ found: boolean; customer: Customer | null }>(`/v1/salon/customers/lookup?phone=${encodeURIComponent(phone.trim())}`),
+    enabled: Boolean(scope && digits.length >= 7),
   });
 }
 

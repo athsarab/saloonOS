@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { UserPlus, Users } from 'lucide-react-native';
+import { Award, UserPlus, Users } from 'lucide-react-native';
 import { AppBottomSheet } from '../../src/components/AppBottomSheet';
 import { AppButton } from '../../src/components/AppButton';
 import { AppHeader } from '../../src/components/AppHeader';
@@ -17,7 +17,7 @@ import { Screen } from '../../src/components/ui';
 import { emailPattern, friendlyError } from '../../src/lib/errors';
 import { appointmentStatus, formatDateTime, fullName } from '../../src/lib/format';
 import { usePermissions } from '../../src/lib/permissions';
-import { Appointment, NewCustomer, useCreateCustomer, useCustomer, useCustomerList } from '../../src/lib/salon-api';
+import { Appointment, CustomerSort, NewCustomer, useCreateCustomer, useCustomer, useCustomerList } from '../../src/lib/salon-api';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { iconSize, layout, radius, spacing, type } from '../../src/theme/tokens';
 
@@ -33,14 +33,22 @@ function useDebounced<T>(value: T, delay = 300) {
   return debounced;
 }
 
+const sortOptions: { value: CustomerSort; label: string }[] = [
+  { value: 'recent', label: 'Recent' },
+  { value: 'loyalty_asc', label: 'Loyalty ↑' },
+  { value: 'loyalty_desc', label: 'Loyalty ↓' },
+  { value: 'name', label: 'Name A–Z' },
+];
+
 export default function CustomersScreen() {
   const { colors } = useTheme();
   const { can } = usePermissions();
   const params = useLocalSearchParams<{ new?: string }>();
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<CustomerSort>('recent');
   const [selectedId, setSelectedId] = useState<string>();
   const query = useDebounced(search.trim());
-  const customers = useCustomerList(query);
+  const customers = useCustomerList(query, sort);
   const canAdd = can('customer.write');
   const [addingManually, setAdding] = useState(false);
   // The dashboard quick action opens the form with /(app)/customers?new=1
@@ -68,6 +76,28 @@ export default function CustomersScreen() {
                 <View style={styles.searchWrap}><AppSearchBar value={search} onChangeText={setSearch} placeholder="Search name or phone" /></View>
                 {canAdd ? <AppButton label="Add" size="sm" fullWidth={false} accessibilityLabel="Add customer" icon={<UserPlus color={colors.onPrimary} size={iconSize.sm + 2} />} onPress={() => setAdding(true)} style={styles.add} /> : null}
               </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortRow}>
+                {sortOptions.map((option) => {
+                  const selected = sort === option.value;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setSort(option.value)}
+                      style={[
+                        styles.sortChip,
+                        {
+                          backgroundColor: selected ? colors.primarySoft : colors.surfaceMuted,
+                          borderColor: selected ? colors.primary : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text style={[type.caption, { color: selected ? colors.primary : colors.text }]}>{option.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
               {customers.data && !customers.isError ? (
                 <Text style={[type.caption, { color: colors.textMuted }]}>
                   {query ? `${total} ${total === 1 ? 'match' : 'matches'}` : `${total} ${total === 1 ? 'customer' : 'customers'}`}{total > items.length ? ` · showing ${items.length} most recent` : ''}
@@ -89,17 +119,27 @@ export default function CustomersScreen() {
               />
             )
           }
-          renderItem={({ item, index }) => (
-            <View style={[styles.rowWrap, { borderColor: colors.border }, index === 0 && styles.first, index === items.length - 1 && styles.last]}>
-              <AppListItem
-                divider={index > 0}
-                title={fullName(item)}
-                subtitle={[item.phone, item.email].filter(Boolean).join(' · ') || 'No contact details'}
-                leading={<AppAvatar name={fullName(item)} />}
-                onPress={() => setSelectedId(item.id)}
-              />
-            </View>
-          )}
+          renderItem={({ item, index }) => {
+            const visits = item._count?.appointments ?? 0;
+            const points = item.loyaltyPoints ?? 0;
+            return (
+              <View style={[styles.rowWrap, { borderColor: colors.border }, index === 0 && styles.first, index === items.length - 1 && styles.last]}>
+                <AppListItem
+                  divider={index > 0}
+                  title={fullName(item)}
+                  subtitle={[item.phone, `${visits} ${visits === 1 ? 'visit' : 'visits'}`].filter(Boolean).join(' · ') || 'No contact details'}
+                  leading={<AppAvatar name={fullName(item)} />}
+                  trailing={
+                    <View style={[styles.loyaltyBadge, { backgroundColor: colors.primarySoft }]}>
+                      <Award color={colors.primary} size={13} />
+                      <Text style={[type.caption, { color: colors.primary }]}>{points} pts</Text>
+                    </View>
+                  }
+                  onPress={() => setSelectedId(item.id)}
+                />
+              </View>
+            );
+          }}
         />
       </SafeAreaView>
       <AddCustomerSheet visible={adding} onClose={closeAdd} />
@@ -108,12 +148,22 @@ export default function CustomersScreen() {
   );
 }
 
-function CustomerDetailSheet({ customer, visible, loading, onClose }: { customer?: { firstName: string; lastName: string | null; phone: string | null; email: string | null; notes: string | null; appointments: Appointment[] }; visible: boolean; loading: boolean; onClose: () => void }) {
+function CustomerDetailSheet({ customer, visible, loading, onClose }: { customer?: { firstName: string; lastName: string | null; phone: string | null; email: string | null; loyaltyPoints?: number; _count?: { appointments: number }; notes: string | null; appointments: Appointment[] }; visible: boolean; loading: boolean; onClose: () => void }) {
   const { colors } = useTheme();
+  const visits = customer?._count?.appointments ?? customer?.appointments?.length ?? 0;
   return <AppBottomSheet visible={visible} title="Customer profile" onClose={onClose}>
     {loading ? <AppLoadingState label="Loading customer history…" /> : customer ? <>
       <Text style={[type.heading, { color: colors.text }]}>{fullName(customer)}</Text>
       <Text style={[type.body, { color: colors.textMuted }]}>{customer.phone || 'No phone number'}{customer.email ? ` · ${customer.email}` : ''}</Text>
+      <View style={styles.detailStats}>
+        <View style={[styles.loyaltyBadge, { backgroundColor: colors.primarySoft }]}>
+          <Award color={colors.primary} size={14} />
+          <Text style={[type.caption, { color: colors.primary }]}>{customer.loyaltyPoints ?? 0} loyalty pts</Text>
+        </View>
+        <View style={[styles.loyaltyBadge, { backgroundColor: colors.surfaceMuted }]}>
+          <Text style={[type.caption, { color: colors.text }]}>{visits} {visits === 1 ? 'visit' : 'visits'}</Text>
+        </View>
+      </View>
       {customer.notes ? <Text style={[type.body, { color: colors.text }]}>{customer.notes}</Text> : null}
       <Text style={[type.heading, { color: colors.text }]}>Appointment history</Text>
       {!customer.appointments.length ? <Text style={[type.body, { color: colors.textMuted }]}>No appointments recorded for this customer.</Text> : customer.appointments.map((item) => <View key={item.id} style={styles.historyRow}><View style={styles.flex}><Text style={[type.bodyStrong, { color: colors.text }]}>{item.service?.name ?? 'Service'}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{formatDateTime(item.startsAt)}</Text></View><AppStatusBadge label={appointmentStatus[item.status]?.label ?? item.status} tone={appointmentStatus[item.status]?.tone ?? 'neutral'} /></View>)}
@@ -177,4 +227,8 @@ const styles = StyleSheet.create({
   first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderTopWidth: 1 },
   last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, borderBottomWidth: 1 },
   historyRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.md },
+  sortRow: { flexDirection: 'row', gap: spacing.xs, paddingVertical: 2 },
+  sortChip: { alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center', minHeight: 36, paddingHorizontal: spacing.md },
+  loyaltyBadge: { alignItems: 'center', borderRadius: radius.pill, flexDirection: 'row', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  detailStats: { flexDirection: 'row', gap: spacing.xs, marginVertical: spacing.xs },
 });
