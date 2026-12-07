@@ -3,6 +3,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CreditCard, Landmark, Minus, Plus, ReceiptText, ShoppingBag, Trash2, UserRound, WalletCards } from 'lucide-react-native';
 import { Button, Card, EmptyState, Field, Screen } from '../../src/components/ui';
+import { GlassSurface } from '../../src/components/GlassSurface';
+import { AnimatedPressable } from '../../src/components/Motion';
 import { PosSheet } from '../../src/components/PosSheet';
 import { AppDialog } from '../../src/components/AppDialog';
 import { AppErrorState, AppLoadingState } from '../../src/components/AppStates';
@@ -125,8 +127,16 @@ export default function CheckoutScreen() {
   };
   const chip = (label: string, selected: boolean, action: () => void, disabled = false) => (
     <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={action}
-      style={[styles.chip, { backgroundColor: selected ? colors.primarySoft : colors.surfaceMuted, borderColor: selected ? colors.primary : colors.border, opacity: disabled ? 0.55 : 1 }]}>
-      <Text style={{ color: selected ? colors.primary : colors.text, fontWeight: '600' }}>{label}</Text>
+      style={[
+        styles.chip,
+        {
+          backgroundColor: selected ? colors.primarySoft : colors.glassSurfaceStrong,
+          borderColor: selected ? colors.primary : colors.glassBorder,
+          borderTopColor: selected ? colors.primary : colors.glassHighlight,
+          opacity: disabled ? 0.55 : 1,
+        },
+      ]}>
+      <Text style={[type.label, { color: selected ? colors.primary : colors.text, fontWeight: '600' }]}>{label}</Text>
     </Pressable>
   );
 
@@ -143,10 +153,12 @@ export default function CheckoutScreen() {
           ListHeaderComponent={<View style={styles.header}>
             <View style={styles.heading}>
               <View style={styles.flex}><Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>POS</Text><Text style={{ color: colors.textMuted }}>Build a sale and confirm the payment.</Text></View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Open cart, ${cart.reduce((sum, line) => sum + line.quantity, 0)} items`} onPress={() => setCartOpen(true)} style={styles.cartAccess}>
-                <ShoppingBag color={colors.primary} size={20} />
-                <Text style={[type.micro, { color: colors.primary }]}>{cart.reduce((sum, line) => sum + line.quantity, 0)}</Text>
-              </Pressable>
+              <AnimatedPressable accessibilityRole="button" accessibilityLabel={`Open cart, ${cart.reduce((sum, line) => sum + line.quantity, 0)} items`} onPress={() => setCartOpen(true)} scaleTo={0.95} haptic="light">
+                <GlassSurface variant="strong" intensity={44} style={styles.cartAccessPill} contentStyle={styles.cartAccess}>
+                  <ShoppingBag color={colors.primary} size={18} />
+                  <Text style={[type.bodyStrong, { color: colors.primary, fontVariant: ['tabular-nums'] }]}>{cart.reduce((sum, line) => sum + line.quantity, 0)}</Text>
+                </GlassSurface>
+              </AnimatedPressable>
             </View>
             <Button label="Offline cash and Sync Status" variant="secondary" onPress={() => router.push('/(app)/sync')} />
             <View style={styles.wrap}>{(branches.data ?? []).map(item => chip(item.name, branchId === item.id, () => { setBranch(item.id); setQuote(null); }, cart.length > 0 && branchId !== item.id))}</View>
@@ -164,31 +176,48 @@ export default function CheckoutScreen() {
             {!cartOpen && message ? <Text style={{ color: colors.text }}>{message}</Text> : null}
           </View>}
           ListEmptyComponent={catalog.isPending ? <AppLoadingState compact label="Loading catalog…" /> : !catalog.isError ? <EmptyState title="No matching items" description="Try another search or category." /> : undefined}
-          renderItem={({ item }) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={'Add ' + item.name + ', ' + lkr(item.priceLkr)} disabled={locked || (item.trackInventory && Number(item.stockQuantity) <= 0)} onPress={() => add(item)}
-              style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border, opacity: item.trackInventory && Number(item.stockQuantity) <= 0 ? 0.62 : 1 }]}>
-              <View style={[styles.itemIcon, { backgroundColor: colors.primarySoft }]}><Text style={[type.bodyStrong, { color: colors.primary }]}>{item.type === 'SERVICE' ? 'S' : 'P'}</Text></View>
-              <View style={styles.itemContent}>
-                <View style={styles.itemTitleRow}>
-                  <Text numberOfLines={1} style={[styles.subtitle, { color: colors.text }]}>{item.name}</Text>
-                  <Text style={[styles.price, { color: colors.text }]}>{lkr(item.priceLkr)}</Text>
-                </View>
-                <View style={styles.itemMeta}>
-                  <AppStatusBadge label={item.type === 'SERVICE' ? 'Service' : 'Product'} tone={item.type === 'SERVICE' ? 'accent' : 'neutral'} />
-                  <Text numberOfLines={1} style={{ color: colors.textMuted }}>{item.category || (item.type === 'SERVICE' ? 'Service' : 'Product')}</Text>
-                  {item.trackInventory ? <Text style={{ color: Number(item.stockQuantity) <= 0 ? colors.danger : colors.textMuted }}>{Number(item.stockQuantity) <= 0 ? 'Unavailable' : `${item.stockQuantity} in stock`}</Text> : null}
-                </View>
-              </View>
-              <View style={[styles.addIcon, { backgroundColor: item.trackInventory && Number(item.stockQuantity) <= 0 ? colors.surfaceMuted : colors.primary }]}>
-                <Plus size={18} color={item.trackInventory && Number(item.stockQuantity) <= 0 ? colors.textSubtle : colors.onPrimary} />
-              </View>
-            </Pressable>
-          )}
+          renderItem={({ item }) => {
+            const outOfStock = item.trackInventory && Number(item.stockQuantity) <= 0;
+            return (
+              <AnimatedPressable
+                accessibilityRole="button"
+                accessibilityLabel={'Add ' + item.name + ', ' + lkr(item.priceLkr)}
+                disabled={locked || outOfStock}
+                onPress={() => add(item)}
+                scaleTo={0.98}
+                haptic="light"
+                style={styles.itemWrap}
+              >
+                <GlassSurface
+                  variant="regular"
+                  intensity={36}
+                  style={[styles.itemSurface, { opacity: outOfStock ? 0.6 : 1 }]}
+                  contentStyle={styles.item}
+                >
+                  <View style={[styles.itemIcon, { backgroundColor: colors.primarySoft }]}><Text style={[type.bodyStrong, { color: colors.primary }]}>{item.type === 'SERVICE' ? 'S' : 'P'}</Text></View>
+                  <View style={styles.itemContent}>
+                    <View style={styles.itemTitleRow}>
+                      <Text numberOfLines={1} style={[styles.subtitle, { color: colors.text, flex: 1 }]}>{item.name}</Text>
+                      <Text style={[styles.price, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{lkr(item.priceLkr)}</Text>
+                    </View>
+                    <View style={styles.itemMeta}>
+                      <AppStatusBadge label={item.type === 'SERVICE' ? 'Service' : 'Product'} tone={item.type === 'SERVICE' ? 'accent' : 'neutral'} />
+                      <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>{item.category || (item.type === 'SERVICE' ? 'Service' : 'Product')}</Text>
+                      {item.trackInventory ? <Text style={[type.caption, { color: outOfStock ? colors.danger : colors.textMuted }]}>{outOfStock ? 'Unavailable' : `${item.stockQuantity} in stock`}</Text> : null}
+                    </View>
+                  </View>
+                  <View style={[styles.addIcon, { backgroundColor: outOfStock ? colors.surfaceMuted : colors.primary }]}>
+                    <Plus size={18} color={outOfStock ? colors.textSubtle : colors.onPrimary} />
+                  </View>
+                </GlassSurface>
+              </AnimatedPressable>
+            );
+          }}
         />
-        <View style={[styles.cartBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.cartSummary}><Text style={[type.label, { color: colors.textMuted }]}>{cart.reduce((sum, line) => sum + line.quantity, 0)} {cart.length === 1 ? 'item' : 'items'}</Text><Text style={[type.heading, { color: colors.text }]}>{estimated ? lkr(estimated) : '—'}</Text></View>
+        <GlassSurface variant="strong" intensity={56} style={styles.cartBarSurface} contentStyle={styles.cartBar}>
+          <View style={styles.cartSummary}><Text style={[type.label, { color: colors.textMuted }]}>{cart.reduce((sum, line) => sum + line.quantity, 0)} {cart.length === 1 ? 'item' : 'items'}</Text><Text style={[type.heading, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{estimated ? lkr(estimated) : '—'}</Text></View>
           <Button label={attempt ? 'Resolve payment' : 'Review cart'} disabled={!cart.length} onPress={() => { setCompleted(null); setCartOpen(true); }} />
-        </View>
+        </GlassSurface>
       </SafeAreaView>
 
       <PosSheet visible={cartOpen} title={completed ? (completed.status === 'OPEN' ? 'Transfer recorded' : 'Payment received') : quote ? 'Confirm payment' : 'Your cart'} onClose={() => setCartOpen(false)} locked={pay.isPending}>
@@ -269,11 +298,17 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   subtitle: { ...type.heading }, price: { ...type.bodyStrong, marginVertical: spacing.xs },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  chip: { minHeight: 48, justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderWidth: 1 },
-  item: { alignItems: 'center', flexDirection: 'row', minHeight: 76, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, marginBottom: spacing.sm, gap: spacing.md },
-  itemIcon: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 42, justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs + 2, borderWidth: 1 },
+  itemWrap: { marginBottom: spacing.sm },
+  itemSurface: { borderRadius: radius.lg },
+  item: { alignItems: 'center', flexDirection: 'row', minHeight: 74, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2, gap: spacing.md },
+  itemIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   itemContent: { flex: 1, gap: spacing.xs }, itemTitleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm }, itemMeta: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
-  addIcon: { alignItems: 'center', borderRadius: radius.sm, height: 36, justifyContent: 'center', width: 36 }, cartAccess: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs, minHeight: 44, minWidth: 44, justifyContent: 'center' }, cartBar: { padding: spacing.lg, gap: spacing.sm, borderTopWidth: 1 },
+  addIcon: { alignItems: 'center', borderRadius: radius.md, height: 36, justifyContent: 'center', width: 36 },
+  cartAccessPill: { borderRadius: radius.pill },
+  cartAccess: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs + 2, minHeight: 40, paddingHorizontal: spacing.md, justifyContent: 'center' },
+  cartBarSurface: { borderRadius: radius.xl, marginHorizontal: spacing.md, marginBottom: spacing.xs },
+  cartBar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
   gap: { gap: spacing.md }, line: { gap: spacing.sm, paddingBottom: spacing.xl, borderBottomWidth: 1 }, quantity: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   quantityValue: { minWidth: 20, ...type.bodyStrong }, success: { gap: spacing.lg, padding: spacing.xxl, borderRadius: radius.xl },
   cartSummary: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },

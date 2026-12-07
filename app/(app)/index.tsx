@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, Clock3, MapPin, ReceiptText, ShoppingBag, UserPlus, Wallet } from 'lucide-react-native';
 import { AppCard } from '../../src/components/AppCard';
@@ -9,6 +10,8 @@ import { AppSectionHeader } from '../../src/components/AppSectionHeader';
 import { AppEmptyState, AppErrorState, AppLoadingState } from '../../src/components/AppStates';
 import { AppStatusBadge } from '../../src/components/AppStatusBadge';
 import { AppointmentRow } from '../../src/components/AppointmentRow';
+import { GlassSurface } from '../../src/components/GlassSurface';
+import { AnimatedPressable, FadeInSection } from '../../src/components/Motion';
 import { PaymentBreakdown } from '../../src/components/PaymentBreakdown';
 import { ProfileAvatar } from '../../src/components/ProfileAvatar';
 import { Screen } from '../../src/components/ui';
@@ -90,34 +93,37 @@ export default function HomeScreen() {
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} tintColor={colors.primary} />}
         >
-          <View style={styles.header}>
-            <View style={styles.brandRow}>
-              <Image source={require('../../assets/logo 2.png')} style={styles.brandIcon} />
-              <View style={styles.brandCopy}>
-                <Text style={[styles.brandCompany, { color: colors.primary }]}>KLYVERO</Text>
-                <Text style={[styles.brandName, { color: colors.text }]}>SalonOS</Text>
+          <FadeInSection delay={0}>
+            <View style={styles.header}>
+              <View style={styles.brandRow}>
+                <Image source={require('../../assets/logo 2.png')} style={styles.brandIcon} />
+                <View style={styles.brandCopy}>
+                  <Text style={[styles.brandCompany, { color: colors.primary }]}>KLYVERO</Text>
+                  <Text style={[styles.brandName, { color: colors.text }]}>SalonOS</Text>
+                </View>
+                <View style={styles.headerSpacer} />
+                <ProfileAvatar name={user?.displayName ?? profile.data?.name} onPress={() => router.navigate('/(app)/more')} />
               </View>
-              <View style={styles.headerSpacer} />
-              <View style={styles.notification}><View style={[styles.notificationDot, { backgroundColor: colors.danger }]} /><AlertTriangle color={colors.text} size={22} /></View>
-              <ProfileAvatar name={user?.displayName ?? profile.data?.name} onPress={() => router.navigate('/(app)/more')} />
+              <Image source={require('../../assets/desing 1.png')} style={styles.heroArt} resizeMode="contain" />
+              <Text accessibilityRole="header" style={[styles.greeting, { color: colors.text }]}>{greeting(timeZone)},</Text>
+              <GlassSurface variant="regular" intensity={34} elevated={false} style={styles.locationPill} contentStyle={styles.locationRow}>
+                <MapPin color={colors.primary} size={15} />
+                <Text numberOfLines={1} style={[type.label, { color: colors.text, flexShrink: 1 }]}>{context || (profile.isPending ? 'Loading your business…' : 'Your business')}</Text>
+              </GlassSurface>
+              <Text style={[type.body, { color: colors.textMuted }]}>Ready for today’s bookings and till.</Text>
             </View>
-            <Image source={require('../../assets/desing 1.png')} style={styles.heroArt} resizeMode="contain" />
-            <Text accessibilityRole="header" style={[styles.greeting, { color: colors.text }]}>{greeting(timeZone)},</Text>
-            <View style={styles.locationRow}>
-              <Text numberOfLines={1} style={[type.heading, { color: colors.text }]}>{context || (profile.isPending ? 'Loading your business…' : 'Your business')}</Text>
-              <MapPin color={colors.primary} size={18} fill={colors.primary} />
-            </View>
-            <Text style={[type.body, { color: colors.textMuted }]}>Let’s make today productive ✨</Text>
-          </View>
+          </FadeInSection>
 
-          <TodaySummary
-            role={role}
-            canReport={canReport}
-            stats={stats.data}
-            statsError={stats.isError ? friendlyError(stats.error, { fallback: 'Please try again.' }) : undefined}
-            onRetry={() => void stats.refetch()}
-            net={report.data ? lkr(report.data.netLkr) : canReport && (report.isPending && !!branch) ? '…' : canReport && report.isError ? 'Unavailable' : undefined}
-          />
+          <FadeInSection delay={50}>
+            <TodaySummary
+              role={role}
+              canReport={canReport}
+              stats={stats.data}
+              statsError={stats.isError ? friendlyError(stats.error, { fallback: 'Please try again.' }) : undefined}
+              onRetry={() => void stats.refetch()}
+              net={report.data ? lkr(report.data.netLkr) : canReport && (report.isPending && !!branch) ? '…' : canReport && report.isError ? 'Unavailable' : undefined}
+            />
+          </FadeInSection>
 
           {canReport && branch ? (
             <Section title="Today’s performance" actionLabel="Reports →" onAction={() => router.push('/(app)/sales')}>
@@ -171,11 +177,13 @@ export default function HomeScreen() {
             </AppCard>
           ) : null}
 
-          <View style={styles.actions}>
-            {actions.map(({ key, label, icon: Icon, onPress }) => (
-              <QuickAction key={key} label={label} onPress={onPress} icon={<Icon color={colors.primary} size={iconSize.md} />} />
-            ))}
-          </View>
+          <FadeInSection delay={90}>
+            <View style={styles.actions}>
+              {actions.map(({ key, label, icon: Icon, onPress }) => (
+                <QuickAction key={key} label={label} onPress={onPress} icon={<Icon color={colors.primary} size={iconSize.md} />} />
+              ))}
+            </View>
+          </FadeInSection>
 
           <Section title="Upcoming appointments" actionLabel="See all →" onAction={() => router.navigate('/(app)/appointments')}>
             <AppCard padded={false} style={styles.featureCard}>
@@ -253,25 +261,34 @@ type SummaryProps = {
 function TodaySummary({ role, canReport, stats, statsError, onRetry, net }: SummaryProps) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.summary, { backgroundColor: colors.primary }]}>
+    <View style={[styles.summary, { borderColor: 'rgba(255,255,255,0.26)', shadowColor: colors.primaryDeep }]}>
+      <LinearGradient
+        colors={[colors.primary, colors.primaryDeep]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View pointerEvents="none" style={styles.summaryGlow} />
       <View style={styles.summaryTop}>
         <View style={styles.summaryTitle}>
-          <CalendarDays color={colors.onPrimary} size={24} />
+          <View style={styles.summaryIconBadge}>
+            <CalendarDays color={colors.onPrimary} size={18} />
+          </View>
           <Text style={[type.heading, { color: colors.onPrimary }]}>{role === 'OWNER' || role === 'MANAGER' ? "Today's Revenue" : role === 'CASHIER' ? 'Till today' : 'Your day'}</Text>
         </View>
       </View>
       {canReport && net !== undefined ? (
         <View accessible accessibilityLabel={`Net sales today: ${net}`} style={styles.net}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.revenue, { color: colors.onPrimary }]}>{net}</Text>
-        <Text style={[type.caption, { color: colors.onPrimary, opacity: 0.82 }]}>Net confirmed collections after refunds</Text>
+          <Text style={[type.caption, { color: colors.onPrimary, opacity: 0.8 }]}>Net confirmed collections after refunds</Text>
         </View>
       ) : null}
       {statsError ? <AppErrorState compact title="Couldn’t load today’s numbers" message={statsError} onRetry={onRetry} /> : (
-        <View style={[styles.metrics, { backgroundColor: colors.surface }, canReport && net !== undefined && styles.summaryMetrics]}>
-          <SummaryMetric icon={<CalendarDays color={colors.primary} size={24} />} label="Appointments" value={stats?.total} />
-          <SummaryMetric icon={<Clock3 color={colors.primary} size={24} />} label="Upcoming" value={stats?.upcoming} />
-          <SummaryMetric icon={<CheckCircle2 color={colors.primary} size={24} />} label="Completed" value={stats?.completed} />
-        </View>
+        <GlassSurface variant="strong" intensity={44} elevated={false} style={[styles.metricsCard, canReport && net !== undefined && styles.summaryMetrics]} contentStyle={styles.metrics}>
+          <SummaryMetric icon={<CalendarDays color={colors.primary} size={20} />} label="Appointments" value={stats?.total} />
+          <SummaryMetric icon={<Clock3 color={colors.primary} size={20} />} label="Upcoming" value={stats?.upcoming} />
+          <SummaryMetric icon={<CheckCircle2 color={colors.primary} size={20} />} label="Completed" value={stats?.completed} last />
+        </GlassSurface>
       )}
     </View>
   );
@@ -280,67 +297,86 @@ function TodaySummary({ role, canReport, stats, statsError, onRetry, net }: Summ
 function AnalyticsMetric({ label, value }: { label: string; value: string }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.analyticsMetric, { backgroundColor: colors.surfaceMuted }]}>
+    <View style={[styles.analyticsMetric, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
       <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>{value}</Text>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[type.bodyStrong, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{value}</Text>
     </View>
   );
 }
 
-function SummaryMetric({ icon, label, value }: { icon: ReactNode; label: string; value?: number }) {
+function SummaryMetric({ icon, label, value, last }: { icon: ReactNode; label: string; value?: number; last?: boolean }) {
   const { colors } = useTheme();
-  return <View style={styles.summaryMetric}>{icon}<Text style={[styles.summaryValue, { color: colors.text }]}>{value ?? '–'}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text></View>;
+  return (
+    <View style={[styles.summaryMetric, !last && { borderRightColor: colors.divider, borderRightWidth: StyleSheet.hairlineWidth }]}>
+      {icon}
+      <Text style={[styles.summaryValue, { color: colors.text }]}>{value ?? '–'}</Text>
+      <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
+    </View>
+  );
 }
 
 function QuickAction({ label, icon, onPress }: { label: string; icon: ReactNode; onPress: () => void }) {
   const { colors } = useTheme();
+  const subtitle = label === 'New sale' ? 'Create transaction' : label === 'Add customer' ? 'Register client' : label === 'Schedule' ? 'Book visit' : 'View reports';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.action, { borderColor: colors.border, backgroundColor: pressed ? colors.primarySoft : colors.surface }]}>
-      <View style={[styles.actionIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
-      <View style={styles.actionCopy}>
-        <Text numberOfLines={1} style={[type.bodyStrong, styles.actionLabel, { color: colors.text }]}>{label}</Text>
-        <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>{label === 'New sale' ? 'Create a transaction' : label === 'Add customer' ? 'Register a client' : label === 'Schedule' ? 'Book an appointment' : 'View reports'}</Text>
-      </View>
-      <ChevronRight color={colors.textSubtle} size={iconSize.sm} />
-    </Pressable>
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      scaleTo={0.97}
+      haptic="light"
+      style={styles.actionWrap}
+    >
+      <GlassSurface variant="regular" intensity={38} style={styles.action} contentStyle={styles.actionInner}>
+        <View style={[styles.actionIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
+        <View style={styles.actionCopy}>
+          <Text numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>{label}</Text>
+          <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>{subtitle}</Text>
+        </View>
+        <ChevronRight color={colors.textSubtle} size={iconSize.sm} />
+      </GlassSurface>
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.xxl, padding: spacing.lg, paddingBottom: layout.screenBottomInset },
-  header: { gap: spacing.sm, minHeight: 212, overflow: 'hidden', position: 'relative' },
+  header: { gap: spacing.sm, minHeight: 196, overflow: 'hidden', position: 'relative' },
   brandRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, zIndex: 1 },
   brandIcon: { borderRadius: radius.pill, height: 38, width: 38 },
   brandCopy: { gap: spacing.xxs },
   brandCompany: { fontSize: 10, fontWeight: '700', letterSpacing: 1.6 },
   brandName: { fontSize: 18, fontWeight: '700', letterSpacing: -0.4 },
   headerSpacer: { flex: 1 },
-  notification: { alignItems: 'center', height: 42, justifyContent: 'center', position: 'relative', width: 42 },
-  notificationDot: { borderRadius: radius.pill, height: 8, position: 'absolute', right: 7, top: 5, width: 8, zIndex: 1 },
-  heroArt: { height: 210, opacity: 0.58, position: 'absolute', right: -74, top: 35, width: 260 },
-  greeting: { fontSize: 32, fontWeight: '700', letterSpacing: -0.8, marginTop: spacing.xxl, zIndex: 1 },
-  locationRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs, maxWidth: '72%', zIndex: 1 },
-  net: { gap: spacing.sm, paddingBottom: spacing.xl, paddingHorizontal: spacing.xl },
-  summary: { borderRadius: radius.xl, overflow: 'hidden' },
-  summaryTop: { minHeight: 70, padding: spacing.xl, position: 'relative' },
-  summaryTitle: { alignItems: 'center', flexDirection: 'row', gap: spacing.md },
-  revenue: { fontSize: 36, fontWeight: '700', letterSpacing: -0.8 },
-  metrics: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+  heroArt: { height: 200, opacity: 0.36, position: 'absolute', right: -72, top: 34, width: 250 },
+  greeting: { fontSize: 32, fontWeight: '700', letterSpacing: -0.8, marginTop: spacing.xl, zIndex: 1 },
+  locationPill: { alignSelf: 'flex-start', borderRadius: radius.pill, maxWidth: '82%', zIndex: 1 },
+  locationRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs + 2, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2 },
+  net: { gap: spacing.xs, paddingBottom: spacing.lg, paddingHorizontal: spacing.xl },
+  summary: { borderRadius: radius.xl + 4, borderWidth: 1, overflow: 'hidden', shadowOpacity: 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } },
+  summaryGlow: { backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 120, height: 180, position: 'absolute', right: -50, top: -60, width: 180 },
+  summaryTop: { minHeight: 62, paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm, position: 'relative' },
+  summaryTitle: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm + 2 },
+  summaryIconBadge: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: radius.sm + 2, height: 32, justifyContent: 'center', width: 32 },
+  revenue: { fontSize: 36, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.9 },
+  metricsCard: { borderRadius: radius.lg, margin: spacing.sm },
+  metrics: { flexDirection: 'row', paddingHorizontal: spacing.sm, paddingVertical: spacing.md + 2 },
   summaryMetrics: { borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
-  summaryMetric: { alignItems: 'center', borderRightColor: '#E8E4F2', borderRightWidth: StyleSheet.hairlineWidth, flex: 1, gap: spacing.xs },
-  summaryValue: { fontSize: 24, fontWeight: '700' },
+  summaryMetric: { alignItems: 'center', flex: 1, gap: spacing.xs },
+  summaryValue: { fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   alertIcon: { alignItems: 'center', borderRadius: radius.sm + 2, height: 36, justifyContent: 'center', width: 36 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  action: { alignItems: 'center', borderRadius: radius.lg, borderWidth: 1, flexBasis: '47%', flexDirection: 'row', flexGrow: 1, gap: spacing.sm, minHeight: 100, paddingHorizontal: spacing.md },
-  actionIcon: { alignItems: 'center', borderRadius: radius.md, height: 48, justifyContent: 'center', width: 48 },
+  actionWrap: { flexBasis: '47%', flexGrow: 1 },
+  action: { borderRadius: radius.lg },
+  actionInner: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, minHeight: 82, paddingHorizontal: spacing.md },
+  actionIcon: { alignItems: 'center', borderRadius: radius.md, height: 42, justifyContent: 'center', width: 42 },
   actionCopy: { flex: 1, gap: spacing.xxs },
-  actionLabel: { flex: 1 },
   featureCard: { borderRadius: radius.xl },
   section: { gap: spacing.sm },
   analyticsHeading: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between' },
   analyticsCopy: { flex: 1, gap: spacing.xxs },
   analyticsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  analyticsMetric: { borderRadius: radius.md, flexBasis: '47%', flexGrow: 1, gap: spacing.xs, minHeight: 68, justifyContent: 'center', padding: spacing.md },
+  analyticsMetric: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, flexBasis: '47%', flexGrow: 1, gap: spacing.xs, minHeight: 68, justifyContent: 'center', padding: spacing.md },
   analyticsDivider: { height: StyleSheet.hairlineWidth },
 });

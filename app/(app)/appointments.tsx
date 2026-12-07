@@ -12,6 +12,7 @@ import { AppStatusBadge } from '../../src/components/AppStatusBadge';
 import { AppEmptyState, AppErrorState, AppInlineError, AppLoadingState } from '../../src/components/AppStates';
 import { AppTextField } from '../../src/components/AppTextField';
 import { useToast } from '../../src/components/AppToast';
+import { GlassSurface } from '../../src/components/GlassSurface';
 import { Screen } from '../../src/components/ui';
 import { useBranches } from '../../src/lib/checkout-api';
 import { friendlyError } from '../../src/lib/errors';
@@ -66,23 +67,23 @@ export default function AppointmentsScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <AppHeader title="Appointments" description={label} right={can('appointments.write') ? <AppButton label="New" size="sm" fullWidth={false} icon={<Plus color={colors.onPrimary} size={iconSize.sm} />} onPress={() => { setEditing(null); setFormOpen(true); }} /> : undefined} />
-              <View style={styles.dateBar}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => moveDate(-1)} style={styles.iconButton}><ChevronLeft color={colors.text} size={iconSize.lg} /></Pressable>
+              <GlassSurface variant="strong" intensity={42} style={styles.dateBarSurface} contentStyle={styles.dateBar}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => moveDate(-1)} style={[styles.iconButton, { backgroundColor: colors.surfaceMuted }]}><ChevronLeft color={colors.text} size={iconSize.md} /></Pressable>
                 <Text style={[type.bodyStrong, { color: colors.text }]}>{date === dateKey(new Date()) ? 'Today' : label}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => moveDate(1)} style={styles.iconButton}><ChevronRight color={colors.text} size={iconSize.lg} /></Pressable>
-              </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => moveDate(1)} style={[styles.iconButton, { backgroundColor: colors.surfaceMuted }]}><ChevronRight color={colors.text} size={iconSize.md} /></Pressable>
+              </GlassSurface>
               <AppSearchBar value={search} onChangeText={setSearch} placeholder="Search customer, service or staff" />
               <StatusDropdown value={status} onChange={setStatus} />
               {!appointments.isPending && !appointments.isError ? (
-                <View style={[styles.daySummary, { backgroundColor: colors.primarySoft }]}>
-                  <View style={[styles.daySummaryIcon, { backgroundColor: colors.surface }]}><CalendarDays color={colors.primary} size={iconSize.md} /></View> 
+                <GlassSurface variant="regular" intensity={34} elevated={false} style={styles.daySummarySurface} contentStyle={styles.daySummary}>
+                  <View style={[styles.daySummaryIcon, { backgroundColor: colors.primarySoft }]}><CalendarDays color={colors.primary} size={iconSize.md} /></View>
                   <View style={styles.daySummaryCopy}>
                     <Text style={[type.bodyStrong, { color: colors.text }]}>Daily schedule</Text>
                     <Text style={[type.caption, { color: colors.textMuted }]}>
                       {filtered.length} {filtered.length === 1 ? 'appointment' : 'appointments'} shown · {filtered.filter((item) => item.status === 'COMPLETED').length} completed
                     </Text>
                   </View>
-                </View>
+                </GlassSurface>
               ) : null}
             </View>
           }
@@ -92,13 +93,16 @@ export default function AppointmentsScreen() {
                 <AppEmptyState icon={<CalendarDays color={colors.textSubtle} size={iconSize.lg} />} title={hasFilters ? 'No matching appointments' : 'No appointments scheduled for this day.'} description={hasFilters ? 'Try another search or filter' : ''} action={can('appointments.write') ? <AppButton label="Create appointment" fullWidth={false} onPress={() => { setEditing(null); setFormOpen(true); }} /> : undefined} />
           }
           renderItem={({ item, index }) => (
-            <AppCard padded={false} style={index > 0 ? styles.cardGap : undefined}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`View appointment for ${fullName(item.customer)}`} onPress={() => setSelectedId(item.id)}>
-                <View style={styles.row}>
-                  <View style={styles.copy}><Text style={[type.bodyStrong, { color: colors.text }]}>{new Date(item.startsAt).toLocaleTimeString('en-LK', { hour: 'numeric', minute: '2-digit' })} · {fullName(item.customer)}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{item.service?.name ?? 'Service'}{item.staffProfile?.user?.displayName ? ` · ${item.staffProfile.user.displayName}` : ''}</Text></View>
-                  <AppStatusBadge label={appointmentStatus[item.status]?.label ?? item.status} tone={appointmentStatus[item.status]?.tone ?? 'neutral'} />
-                </View>
-              </Pressable>
+            <AppCard
+              padded={false}
+              style={index > 0 ? styles.cardGap : undefined}
+              accessibilityLabel={`View appointment for ${fullName(item.customer)}`}
+              onPress={() => setSelectedId(item.id)}
+            >
+              <View style={styles.row}>
+                <View style={styles.copy}><Text style={[type.bodyStrong, { color: colors.text }]}>{new Date(item.startsAt).toLocaleTimeString('en-LK', { hour: 'numeric', minute: '2-digit' })} · {fullName(item.customer)}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{item.service?.name ?? 'Service'}{item.staffProfile?.user?.displayName ? ` · ${item.staffProfile.user.displayName}` : ''}</Text></View>
+                <AppStatusBadge label={appointmentStatus[item.status]?.label ?? item.status} tone={appointmentStatus[item.status]?.tone ?? 'neutral'} />
+              </View>
             </AppCard>
           )}
         />
@@ -250,8 +254,9 @@ function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; 
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 }, content: { gap: spacing.md, padding: spacing.lg, paddingBottom: layout.screenBottomInset }, header: { gap: spacing.md }, dateBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }, iconButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, chip: { alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing.md }, cardGap: { marginTop: spacing.sm }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 72, padding: spacing.lg }, copy: { flex: 1, gap: spacing.xs }, sheetContent: { gap: spacing.md },
-  daySummary: { alignItems: 'center', borderRadius: radius.lg, flexDirection: 'row', gap: spacing.md, minHeight: 68, padding: spacing.md },
+  flex: { flex: 1 }, content: { gap: spacing.md, padding: spacing.lg, paddingBottom: layout.screenBottomInset }, header: { gap: spacing.md }, dateBarSurface: { borderRadius: radius.pill }, dateBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', padding: spacing.xs }, iconButton: { alignItems: 'center', borderRadius: 20, height: 40, justifyContent: 'center', width: 40 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, chip: { alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing.md }, cardGap: { marginTop: spacing.sm }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 72, padding: spacing.lg }, copy: { flex: 1, gap: spacing.xs }, sheetContent: { gap: spacing.md },
+  daySummarySurface: { borderRadius: radius.lg },
+  daySummary: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 68, padding: spacing.md },
   daySummaryIcon: { alignItems: 'center', borderRadius: radius.md, height: 40, justifyContent: 'center', width: 40 },
   daySummaryCopy: { flex: 1, gap: spacing.xxs },
   dropdownGroup: { gap: spacing.xs, zIndex: 2 },
