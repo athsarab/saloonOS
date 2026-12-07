@@ -28,8 +28,22 @@ export function AppHeader({ title, description, eyebrow, back, onBack, fallbackH
       {showBack || right ? (
         <View style={styles.bar}>
           {showBack ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={goBack} style={styles.back}>
-              <ArrowLeft color={colors.text} size={iconSize.lg} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={8}
+              onPress={goBack}
+              style={({ pressed }) => [
+                styles.back,
+                {
+                  backgroundColor: colors.glassSurfaceStrong,
+                  borderColor: colors.glassBorder,
+                  borderTopColor: colors.glassHighlight,
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
+            >
+              <ArrowLeft color={colors.text} size={iconSize.md} />
             </Pressable>
           ) : <View />}
           {right}
@@ -44,6 +58,6 @@ export function AppHeader({ title, description, eyebrow, back, onBack, fallbackH
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs + 2 },
-  bar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs, marginLeft: -spacing.sm, minHeight: touch.min },
-  back: { alignItems: 'center', height: touch.min, justifyContent: 'center', width: touch.min },
+  bar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs, minHeight: touch.min },
+  back: { alignItems: 'center', borderRadius: 20, borderWidth: 1, height: 40, justifyContent: 'center', width: 40 },
 });

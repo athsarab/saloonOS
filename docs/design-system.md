@@ -67,7 +67,7 @@ Platform font (Roboto on Android, SF Pro on iOS). Inter was considered; it would
 Flat by default. Only floating layers get a shadow: bottom sheet, dialog, toast (`elevation.overlay`).
 
 ### Controls and touch targets
-Minimum 44×44 (`touch.min`). Shared control dimensions are centralised in `control`: inputs and regular buttons are 48dp, compact buttons are 40dp, and tab items are at least 56dp. Required fields use the shared `AppTextField` `required` prop; the label remains visible and the required marker is announced to screen readers.
+Minimum 44×44 (`touch.min`). Shared control dimensions are centralised in `control`: inputs and regular buttons are 48dp, compact buttons are 44dp, and tab items are at least 56dp. Buttons use the full visible surface as their press target. Required fields use the shared `AppTextField` `required` prop; the label remains visible and the required marker is announced to screen readers.
 
 ## Components
 
@@ -89,6 +89,7 @@ All live in `src/components/` and read colors via `useTheme()`.
 | `AppStatusBadge` | Status pill | `label`, `tone` (`success` · `warning` · `danger` · `info` · `neutral` · `accent`) |
 | `AppLoadingState` / `AppEmptyState` / `AppErrorState` | Region states | `label` / `title`, `description`, `action` / `message`, `onRetry` |
 | `AppOfflineBanner` | Connectivity + unsynced cash warning, shown above the tab bar | — |
+| `PaymentBreakdown` | Accessible bar chart of verified collections grouped by payment method | `payments` (`Record<string, string>`) |
 | `AppTabBar` | Bottom navigation (custom `tabBar` for Expo Router JS tabs) | — |
 
 Helpers built from the above: `AppInlineError` (form/server error block, in `AppStates.tsx`), `AppListIcon` and `AppAvatar` (list leading visuals, in `AppListItem.tsx`), `AuthLayout` (keyboard-safe frame for auth screens), `TextLink` (inline text action with a 44px target), `AppointmentRow` (shared by Home and Appointments).
