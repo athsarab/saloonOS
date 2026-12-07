@@ -26,14 +26,18 @@ export const type = {
   metric: { ...text(24, 30, '700'), fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
 
-// Only floating layers (sheets, dialogs, toasts) are elevated.
+// Floating layers and glass surfaces use soft, diffused shadows.
 export const elevation = {
   card: Platform.select({
-    android: { elevation: 3 },
-    default: { shadowColor: '#5B2BC5', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
+    android: { elevation: 2 },
+    default: { shadowColor: '#14131A', shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+  }),
+  glass: Platform.select({
+    android: { elevation: 4 },
+    default: { shadowColor: '#14131A', shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } },
   }),
   overlay: Platform.select({
-    android: { elevation: 8 },
-    default: { shadowColor: '#101828', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+    android: { elevation: 10 },
+    default: { shadowColor: '#101828', shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
   }),
 } as const;
