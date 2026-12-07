@@ -3,7 +3,7 @@ import { AppointmentStatus, CatalogItemType, MembershipRole, Prisma } from '@pri
 import * as argon2 from 'argon2';
 import { DatabaseService } from '../database/database.service';
 import { AuthenticatedRequest } from '../auth/auth.types';
-import { AppointmentDto, AppointmentQueryDto, BranchDto, CreateStaffMemberDto, CustomerDto, CustomerQueryDto, ScheduleDto, ServiceDto, StaffDto, TimeOffDto, UpdateAppointmentDto, UpdateBusinessDto } from './dto';
+import { AppointmentDto, AppointmentQueryDto, BranchDto, CreateStaffMemberDto, CustomerDto, CustomerQueryDto, ScheduleDto, ServiceDto, StaffDto, TimeOffDto, UpdateAppointmentDto, UpdateBranchDto, UpdateBusinessDto, UpdateCatalogItemDto, UpdateStaffMemberDto } from './dto';
 
 const activeStatuses = { notIn: [AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW] };
 const phoneDigits = (value?: string | null) => (value ?? '').replace(/\D/g, '');
@@ -32,6 +32,36 @@ export class SalonService {
     return this.db.branch.create({ data: { tenantId, ...dto } });
   }
 
+  async updateBranch(tenantId: string, id: string, dto: UpdateBranchDto) {
+    const existing = await this.db.branch.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Branch not found');
+    return this.db.branch.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+        ...(dto.code !== undefined ? { code: dto.code.trim() } : {}),
+        ...(dto.address !== undefined ? { address: dto.address.trim() || null } : {}),
+        ...(dto.timezone !== undefined ? { timezone: dto.timezone.trim() || 'Asia/Colombo' } : {}),
+      },
+    });
+  }
+
+  async deleteBranch(tenantId: string, id: string) {
+    const existing = await this.db.branch.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Branch not found');
+    const [staffCount, appointmentCount, saleCount, shiftCount] = await Promise.all([
+      this.db.staffProfile.count({ where: { tenantId, branchId: id } }),
+      this.db.appointment.count({ where: { tenantId, branchId: id } }),
+      this.db.sale.count({ where: { tenantId, branchId: id } }),
+      this.db.cashShift.count({ where: { tenantId, branchId: id } }),
+    ]);
+    if (staffCount || appointmentCount || saleCount || shiftCount) {
+      throw new ConflictException('Cannot delete a branch that has staff, appointments, sales, or shifts.');
+    }
+    await this.db.branch.delete({ where: { id } });
+    return { deleted: true, id };
+  }
+
   async services(tenantId: string, query: CustomerQueryDto) {
     const where: Prisma.CatalogItemWhereInput = { tenantId, type: CatalogItemType.SERVICE, ...(query.search ? { name: { contains: query.search, mode: 'insensitive' } } : {}) };
     const [items, total] = await this.db.$transaction([this.db.catalogItem.findMany({ where, orderBy: { name: 'asc' }, skip: query.offset, take: query.limit }), this.db.catalogItem.count({ where })]);
@@ -46,6 +76,39 @@ export class SalonService {
     const result = await this.db.catalogItem.updateMany({ where: { id, tenantId, type: CatalogItemType.SERVICE }, data: dto });
     if (!result.count) throw new NotFoundException('Service not found');
     return this.db.catalogItem.findFirstOrThrow({ where: { id, tenantId } });
+  }
+
+  async updateCatalogItem(tenantId: string, id: string, dto: UpdateCatalogItemDto) {
+    const existing = await this.db.catalogItem.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Catalog item not found');
+    return this.db.catalogItem.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+        ...(dto.category !== undefined ? { category: dto.category.trim() || null } : {}),
+        ...(dto.description !== undefined ? { description: dto.description.trim() || null } : {}),
+        ...(dto.priceLkr !== undefined ? { priceLkr: dto.priceLkr } : {}),
+        ...(dto.durationMinutes !== undefined ? { durationMinutes: dto.durationMinutes } : {}),
+        ...(dto.trackInventory !== undefined ? { trackInventory: dto.trackInventory } : {}),
+        ...(dto.stockQuantity !== undefined ? { stockQuantity: dto.stockQuantity } : {}),
+        ...(dto.active !== undefined ? { active: dto.active } : {}),
+      },
+    });
+  }
+
+  async deleteCatalogItem(tenantId: string, id: string) {
+    const existing = await this.db.catalogItem.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Catalog item not found');
+    const [appointmentCount, saleLineCount] = await Promise.all([
+      this.db.appointment.count({ where: { tenantId, serviceId: id } }),
+      this.db.saleLine.count({ where: { tenantId, catalogItemId: id } }),
+    ]);
+    if (appointmentCount || saleLineCount) {
+      await this.db.catalogItem.update({ where: { id }, data: { active: false } });
+      return { deleted: true, archived: true, id };
+    }
+    await this.db.catalogItem.delete({ where: { id } });
+    return { deleted: true, archived: false, id };
   }
 
   async customers(tenantId: string, query: CustomerQueryDto) {
@@ -81,7 +144,7 @@ export class SalonService {
   }
 
   async staff(tenantId: string) {
-    return this.db.staffProfile.findMany({ where: { tenantId }, include: { user: { select: { id: true, displayName: true, email: true } }, branch: true, schedules: true, timeOff: { orderBy: { startsAt: 'asc' }, take: 20 } }, orderBy: { createdAt: 'asc' } });
+    return this.db.staffProfile.findMany({ where: { tenantId, active: true }, include: { user: { select: { id: true, displayName: true, email: true } }, branch: true, schedules: true, timeOff: { orderBy: { startsAt: 'asc' }, take: 20 } }, orderBy: { createdAt: 'asc' } });
   }
 
   async createStaff(tenantId: string, dto: StaffDto) {
@@ -101,6 +164,50 @@ export class SalonService {
       const user = await tx.user.create({ data: { email, displayName: dto.displayName.trim(), passwordHash, emailVerifiedAt: new Date() } });
       await tx.membership.create({ data: { tenantId, userId: user.id, role: dto.role } });
       return tx.staffProfile.create({ data: { tenantId, userId: user.id, branchId: dto.branchId, title: dto.title?.trim() || null }, include: { user: { select: { id: true, displayName: true, email: true } }, branch: true } });
+    });
+  }
+
+  async updateStaffMember(tenantId: string, id: string, dto: UpdateStaffMemberDto) {
+    const existing = await this.db.staffProfile.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Staff profile not found');
+    if (dto.branchId) {
+      const branch = await this.db.branch.findFirst({ where: { id: dto.branchId, tenantId } });
+      if (!branch) throw new NotFoundException('Branch not found');
+    }
+    return this.db.$transaction(async (tx) => {
+      if (dto.displayName !== undefined) {
+        await tx.user.update({ where: { id: existing.userId }, data: { displayName: dto.displayName.trim() } });
+      }
+      if (dto.role !== undefined) {
+        await tx.membership.updateMany({ where: { tenantId, userId: existing.userId }, data: { role: dto.role } });
+      }
+      return tx.staffProfile.update({
+        where: { id },
+        data: {
+          ...(dto.branchId !== undefined ? { branchId: dto.branchId } : {}),
+          ...(dto.title !== undefined ? { title: dto.title.trim() || null } : {}),
+          ...(dto.active !== undefined ? { active: dto.active } : {}),
+        },
+        include: { user: { select: { id: true, displayName: true, email: true } }, branch: true },
+      });
+    });
+  }
+
+  async deleteStaffMember(tenantId: string, id: string) {
+    const existing = await this.db.staffProfile.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException('Staff profile not found');
+    const [appointmentCount, saleLineCount] = await Promise.all([
+      this.db.appointment.count({ where: { tenantId, staffProfileId: id } }),
+      this.db.saleLine.count({ where: { tenantId, assignedStaffProfileId: id } }),
+    ]);
+    return this.db.$transaction(async (tx) => {
+      await tx.membership.deleteMany({ where: { tenantId, userId: existing.userId } });
+      if (appointmentCount || saleLineCount) {
+        await tx.staffProfile.update({ where: { id }, data: { active: false } });
+        return { deleted: true, archived: true, id };
+      }
+      await tx.staffProfile.delete({ where: { id } });
+      return { deleted: true, archived: false, id };
     });
   }
 

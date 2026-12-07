@@ -141,6 +141,24 @@ export function useCreateBranch() {
   });
 }
 
+export function useUpdateBranch() {
+  const query = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...branch }: Partial<NewBranch> & { id: string }) => apiRequest<BusinessProfile['branches'][number]>(`/v1/salon/branches/${id}`, { method: 'PATCH', body: JSON.stringify(branch) }),
+    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-profile'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
+    retry: false,
+  });
+}
+
+export function useDeleteBranch() {
+  const query = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiRequest<{ deleted: boolean }>(`/v1/salon/branches/${id}`, { method: 'DELETE' }),
+    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-profile'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
+    retry: false,
+  });
+}
+
 export function useCreateSalonService() {
   const query = useQueryClient();
   return useMutation({
@@ -150,10 +168,48 @@ export function useCreateSalonService() {
   });
 }
 
+export function useUpdateCatalogItem() {
+  const query = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; name?: string; category?: string; priceLkr?: number; durationMinutes?: number; trackInventory?: boolean; stockQuantity?: number }) =>
+      apiRequest<SalonService>(`/v1/salon/catalog/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-services'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
+    retry: false,
+  });
+}
+
+export function useDeleteCatalogItem() {
+  const query = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiRequest<{ deleted: boolean; archived?: boolean }>(`/v1/salon/catalog/${id}`, { method: 'DELETE' }),
+    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-services'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
+    retry: false,
+  });
+}
+
 export function useCreateStaffMember() {
   const query = useQueryClient();
   return useMutation({
     mutationFn: (member: NewStaffMember) => apiRequest<SalonStaff>('/v1/salon/staff/members', { method: 'POST', body: JSON.stringify(member) }),
+    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-staff'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
+    retry: false,
+  });
+}
+
+export function useUpdateStaffMember() {
+  const query = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...member }: { id: string; displayName?: string; branchId?: string; title?: string; role?: 'STYLIST' | 'CASHIER' }) =>
+      apiRequest<SalonStaff>(`/v1/salon/staff/${id}`, { method: 'PATCH', body: JSON.stringify(member) }),
+    onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-staff'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
+    retry: false,
+  });
+}
+
+export function useDeleteStaffMember() {
+  const query = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiRequest<{ deleted: boolean; archived?: boolean }>(`/v1/salon/staff/${id}`, { method: 'DELETE' }),
     onSuccess: () => { void query.invalidateQueries({ queryKey: ['salon-staff'] }); void query.invalidateQueries({ queryKey: ['checkout'] }); },
     retry: false,
   });

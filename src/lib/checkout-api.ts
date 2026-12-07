@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './api';
 import { useAuthStore } from './auth';
 
-export type CatalogItem = { id: string; name: string; category: string | null; type: 'SERVICE' | 'PRODUCT'; priceLkr: string; trackInventory: boolean; stockQuantity: string };
+export type CatalogItem = { id: string; name: string; category: string | null; type: 'SERVICE' | 'PRODUCT'; priceLkr: string; durationMinutes?: number | null; trackInventory: boolean; stockQuantity: string };
 export type CheckoutCustomer = { id: string; firstName: string; lastName: string | null; phone: string | null };
 export type CheckoutStaff = { id: string; user: { displayName: string } };
 export type Branch = { id: string; name: string; timezone: string };
