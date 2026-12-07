@@ -15,6 +15,13 @@ export class BranchDto {
   @IsOptional() @IsString() timezone?: string;
 }
 
+export class UpdateBranchDto {
+  @IsOptional() @IsString() @MinLength(2) name?: string;
+  @IsOptional() @IsString() @MinLength(2) code?: string;
+  @IsOptional() @IsString() address?: string;
+  @IsOptional() @IsString() timezone?: string;
+}
+
 export class ServiceDto {
   @IsString() @MinLength(2) name!: string;
   @IsOptional() @IsString() category?: string;
@@ -22,6 +29,17 @@ export class ServiceDto {
   @IsEnum(CatalogItemType) type: CatalogItemType = CatalogItemType.SERVICE;
   @IsPositive() priceLkr!: number;
   @IsInt() @Min(5) @Max(1440) durationMinutes!: number;
+}
+
+export class UpdateCatalogItemDto {
+  @IsOptional() @IsString() @MinLength(2) name?: string;
+  @IsOptional() @IsString() category?: string;
+  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsPositive() priceLkr?: number;
+  @IsOptional() @IsInt() @Min(5) @Max(1440) durationMinutes?: number;
+  @IsOptional() @IsBoolean() trackInventory?: boolean;
+  @IsOptional() @Min(0) stockQuantity?: number;
+  @IsOptional() @IsBoolean() active?: boolean;
 }
 
 export class CustomerDto {
@@ -45,6 +63,14 @@ export class CreateStaffMemberDto {
   @IsUUID() branchId!: string;
   @IsOptional() @IsString() title?: string;
   @IsEnum(MembershipRole) role: MembershipRole = MembershipRole.STYLIST;
+}
+
+export class UpdateStaffMemberDto {
+  @IsOptional() @IsString() @MinLength(2) displayName?: string;
+  @IsOptional() @IsUUID() branchId?: string;
+  @IsOptional() @IsString() title?: string;
+  @IsOptional() @IsEnum(MembershipRole) role?: MembershipRole;
+  @IsOptional() @IsBoolean() active?: boolean;
 }
 
 export class ScheduleDto {
