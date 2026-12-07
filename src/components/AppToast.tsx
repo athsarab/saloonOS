@@ -1,5 +1,6 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, Platform, StyleSheet, Text } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeProvider';
@@ -52,15 +53,32 @@ function AppToast({ toast, onHide }: { toast: Toast; onHide: () => void }) {
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       pointerEvents="none"
-      style={[styles.toast, elevation.overlay, { backgroundColor: colors.text, bottom: insets.bottom + 88, opacity, shadowColor: colors.text }]}
+      style={[
+        styles.toast,
+        elevation.overlay,
+        {
+          backgroundColor: colors.glassSurfaceStrong,
+          borderColor: colors.glassBorder,
+          borderTopColor: colors.glassHighlight,
+          bottom: insets.bottom + 88,
+          opacity,
+          shadowColor: colors.text,
+        },
+      ]}
     >
+      <BlurView
+        intensity={60}
+        tint={colors.blurTint}
+        experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
+        style={StyleSheet.absoluteFill}
+      />
       <Icon color={iconColor} size={iconSize.md} />
-      <Text style={[type.label, styles.message, { color: colors.background }]}>{toast.message}</Text>
+      <Text style={[type.label, styles.message, { color: colors.text }]}>{toast.message}</Text>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  toast: { alignItems: 'center', alignSelf: 'center', borderRadius: radius.md, flexDirection: 'row', gap: spacing.sm, left: spacing.lg, maxWidth: 480, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, position: 'absolute', right: spacing.lg },
+  toast: { alignItems: 'center', alignSelf: 'center', borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', gap: spacing.sm, left: spacing.lg, maxWidth: 480, overflow: 'hidden', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, position: 'absolute', right: spacing.lg },
   message: { flex: 1 },
 });
