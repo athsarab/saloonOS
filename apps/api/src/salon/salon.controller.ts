@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Permission } from '../auth/auth.constants';
 import { RequirePermissions } from '../auth/auth.decorators';
 import { AuthenticatedRequest } from '../auth/auth.types';
-import { AppointmentDto, AppointmentQueryDto, BranchDto, CreateStaffMemberDto, CustomerDto, CustomerQueryDto, DashboardQueryDto, ScheduleDto, ServiceDto, StaffDto, TimeOffDto, UpdateAppointmentDto, UpdateBusinessDto } from './dto';
+import { AppointmentDto, AppointmentQueryDto, BranchDto, CreateStaffMemberDto, CustomerDto, CustomerPhoneLookupDto, CustomerQueryDto, DashboardQueryDto, ScheduleDto, ServiceDto, StaffDto, TimeOffDto, UpdateAppointmentDto, UpdateBusinessDto } from './dto';
 import { SalonService } from './salon.service';
 
 @ApiTags('salon')
@@ -19,6 +19,7 @@ export class SalonController {
   @Post('services') @RequirePermissions(Permission.SERVICES_WRITE) createService(@Req() req: AuthenticatedRequest, @Body() dto: ServiceDto) { return this.salon.createService(req.user.tenantId, dto); }
   @Patch('services/:id') @RequirePermissions(Permission.SERVICES_WRITE) updateService(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: Partial<ServiceDto>) { return this.salon.updateService(req.user.tenantId, id, dto); }
   @Get('customers') @RequirePermissions(Permission.CUSTOMER_READ) customers(@Req() req: AuthenticatedRequest, @Query() query: CustomerQueryDto) { return this.salon.customers(req.user.tenantId, query); }
+  @Get('customers/lookup') @RequirePermissions(Permission.CUSTOMER_READ) lookupCustomer(@Req() req: AuthenticatedRequest, @Query() query: CustomerPhoneLookupDto) { return this.salon.lookupCustomerByPhone(req.user.tenantId, query.phone); }
   @Post('customers') @RequirePermissions(Permission.CUSTOMER_WRITE) createCustomer(@Req() req: AuthenticatedRequest, @Body() dto: CustomerDto) { return this.salon.createCustomer(req.user.tenantId, dto); }
   @Get('customers/:id') @RequirePermissions(Permission.CUSTOMER_READ) customer(@Req() req: AuthenticatedRequest, @Param('id') id: string) { return this.salon.customer(req.user.tenantId, id); }
   @Get('staff') @RequirePermissions(Permission.STAFF_READ) staff(@Req() req: AuthenticatedRequest) { return this.salon.staff(req.user.tenantId); }

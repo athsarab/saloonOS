@@ -1,5 +1,5 @@
 import { AppointmentStatus, CatalogItemType, MembershipRole } from '@prisma/client';
-import { IsBoolean, IsDateString, IsEmail, IsEnum, IsInt, IsOptional, IsPositive, IsString, IsUUID, Matches, Max, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Matches, Max, Min, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class UpdateBusinessDto {
@@ -63,7 +63,8 @@ export class TimeOffDto {
 
 export class AppointmentDto {
   @IsUUID() branchId!: string;
-  @IsUUID() customerId!: string;
+  @IsOptional() @IsUUID() customerId?: string;
+  @IsOptional() @ValidateNested() @Type(() => CustomerDto) customer?: CustomerDto;
   @IsUUID() serviceId!: string;
   @IsOptional() @IsUUID() staffProfileId?: string;
   @IsDateString() startsAt!: string;
@@ -91,8 +92,13 @@ export class AppointmentQueryDto {
 
 export class CustomerQueryDto {
   @IsOptional() @IsString() search?: string;
+  @IsOptional() @IsIn(['recent', 'loyalty_asc', 'loyalty_desc', 'name']) sort?: 'recent' | 'loyalty_asc' | 'loyalty_desc' | 'name';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 50;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) offset = 0;
+}
+
+export class CustomerPhoneLookupDto {
+  @IsString() @MinLength(3) phone!: string;
 }
 
 export class DashboardQueryDto {
