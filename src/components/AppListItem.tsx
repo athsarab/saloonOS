@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
+import { AnimatedPressable } from './Motion';
 import { useTheme } from '../theme/ThemeProvider';
 import { iconSize, layout, radius, spacing, type } from '../theme/tokens';
 
@@ -29,17 +30,19 @@ export function AppListItem({ title, subtitle, leading, trailing, onPress, chevr
       {chevron ? <ChevronRight color={colors.textSubtle} size={iconSize.md} /> : null}
     </View>
   );
-  const rowStyle = [divider && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }];
+  const rowStyle = [styles.rowInner, divider && { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth }];
   if (!onPress) return <View style={styles.row}><View style={rowStyle}>{body}</View></View>;
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}
+      scaleTo={0.988}
+      haptic="light"
+      style={styles.row}
     >
       <View style={rowStyle}>{body}</View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -62,8 +65,9 @@ export function AppAvatar({ name }: { name: string }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', minHeight: 60, width: '100%' },
-  inner: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 60, minWidth: 0, paddingHorizontal: layout.screenGutter, paddingVertical: spacing.md },
+  row: { width: '100%' },
+  rowInner: { width: '100%' },
+  inner: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 62, minWidth: 0, paddingHorizontal: layout.screenGutter, paddingVertical: spacing.md },
   copy: { flex: 1, gap: spacing.xxs, minWidth: 0 },
   icon: { alignItems: 'center', borderRadius: radius.sm + 2, height: 36, justifyContent: 'center', width: 36 },
   avatar: { alignItems: 'center', borderRadius: radius.pill, height: 36, justifyContent: 'center', width: 36 },

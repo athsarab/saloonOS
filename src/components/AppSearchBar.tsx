@@ -11,7 +11,16 @@ type AppSearchBarProps = Omit<TextInputProps, 'onChangeText' | 'value'> & {
 export function AppSearchBar({ value, onChangeText, placeholder = 'Search', accessibilityLabel, ...props }: AppSearchBarProps) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          backgroundColor: colors.glassSurfaceStrong,
+          borderColor: colors.glassBorder,
+          borderTopColor: colors.glassHighlight,
+        },
+      ]}
+    >
       <Search color={colors.textMuted} size={iconSize.md} />
       <TextInput
         accessibilityLabel={accessibilityLabel ?? placeholder}

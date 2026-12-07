@@ -26,7 +26,16 @@ export const AppTextField = forwardRef<TextInputInstance, AppTextFieldProps>(fun
   return (
     <View style={styles.field}>
       <Text accessibilityRole="text" style={[type.label, { color: colors.text }]}>{label}{required ? <Text style={{ color: colors.danger }}> *</Text> : null}</Text>
-      <View style={[styles.box, { borderColor, backgroundColor: editable ? colors.input : colors.surfaceMuted }]}>
+      <View
+        style={[
+          styles.box,
+          {
+            borderColor,
+            backgroundColor: editable ? colors.input : colors.surfaceMuted,
+            borderWidth: focused ? 1.5 : 1,
+          },
+        ]}
+      >
         <TextInput
           ref={ref}
           accessibilityLabel={required ? `${label}, required` : label}

@@ -1,12 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Moon, Sun, Stars } from 'lucide-react-native';
+import { AnimatedPressable } from './Motion';
 import { Appearance, useTheme } from '../theme/ThemeProvider';
 import { iconSize, radius, spacing, type } from '../theme/tokens';
 
 const options: { value: Appearance; label: string; description: string; icon: typeof Sun }[] = [
-  { value: 'light', label: 'Light', description: 'Bright and crisp', icon: Sun },
-  { value: 'dark', label: 'Dark', description: 'Comfortable contrast', icon: Moon },
-  { value: 'night', label: 'Night', description: 'Low-glare evening mode', icon: Stars },
+  { value: 'light', label: 'Studio Pearl', description: 'Bright frosted glass', icon: Sun },
+  { value: 'dark', label: 'Obsidian Glass', description: 'Balanced dark contrast', icon: Moon },
+  { value: 'night', label: 'Midnight Velvet', description: 'Low-glare evening mode', icon: Stars },
 ];
 
 export function AppThemeSelector() {
@@ -16,20 +17,34 @@ export function AppThemeSelector() {
       {options.map(({ value, label, description, icon: Icon }) => {
         const selected = value === appearance;
         return (
-          <Pressable
+          <AnimatedPressable
             key={value}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => setAppearance(value)}
-            style={({ pressed }) => [styles.option, { backgroundColor: selected ? colors.primarySoft : colors.surface, borderColor: selected ? colors.primary : colors.border, opacity: pressed ? 0.8 : 1 }]}
+            scaleTo={0.982}
+            haptic="selection"
           >
-            <Icon color={selected ? colors.primary : colors.textMuted} size={iconSize.md} />
-            <View style={styles.copy}>
-              <Text style={[type.bodyStrong, { color: colors.text }]}>{label}</Text>
-              <Text style={[type.caption, { color: colors.textMuted }]}>{description}</Text>
+            <View
+              style={[
+                styles.option,
+                {
+                  backgroundColor: selected ? colors.primarySoft : colors.glassSurfaceStrong,
+                  borderColor: selected ? colors.primary : colors.glassBorder,
+                  borderTopColor: selected ? colors.primary : colors.glassHighlight,
+                },
+              ]}
+            >
+              <Icon color={selected ? colors.primary : colors.textMuted} size={iconSize.md} />
+              <View style={styles.copy}>
+                <Text style={[type.bodyStrong, { color: colors.text }]}>{label}</Text>
+                <Text style={[type.caption, { color: colors.textMuted }]}>{description}</Text>
+              </View>
+              <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.borderStrong }]}>
+                {selected ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
+              </View>
             </View>
-            <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.borderStrong }]}>{selected ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}</View>
-          </Pressable>
+          </AnimatedPressable>
         );
       })}
     </View>
