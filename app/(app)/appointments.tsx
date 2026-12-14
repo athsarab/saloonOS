@@ -19,7 +19,7 @@ import { emailPattern, friendlyError } from '../../src/lib/errors';
 import { feedback } from '../../src/lib/feedback';
 import { appointmentStatus, formatDateTime, fullName } from '../../src/lib/format';
 import { usePermissions } from '../../src/lib/permissions';
-import { Appointment, AppointmentInput, useAppointment, useAppointments, useCreateAppointment, useCustomerList, useCustomerLookup, useSalonServices, useSalonStaff, useUpdateAppointment } from '../../src/lib/salon-api';
+import { Appointment, AppointmentInput, appointmentServiceNames, useAppointment, useAppointments, useCreateAppointment, useCustomerList, useCustomerLookup, useSalonServices, useSalonStaff, useUpdateAppointment } from '../../src/lib/salon-api';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { iconSize, layout, radius, spacing, type } from '../../src/theme/tokens';
 
@@ -47,8 +47,9 @@ export default function AppointmentsScreen() {
   const [selectedId, setSelectedId] = useState<string>();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
+  const [formGeneration, setFormGeneration] = useState(0);
   const appointments = useAppointments(parseDate(date), { status });
-  const filtered = (appointments.data?.items ?? []).filter((item) => `${fullName(item.customer)} ${item.service?.name ?? ''} ${item.staffProfile?.user?.displayName ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = (appointments.data?.items ?? []).filter((item) => `${fullName(item.customer)} ${appointmentServiceNames(item)} ${item.staffProfile?.user?.displayName ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
   const hasFilters = Boolean(search.trim() || status);
   const selected = useAppointment(selectedId);
   const moveDate = (days: number) => { const next = parseDate(date); next.setDate(next.getDate() + days); setDate(dateKey(next)); };
@@ -100,7 +101,7 @@ export default function AppointmentsScreen() {
               onPress={() => setSelectedId(item.id)}
             >
               <View style={styles.row}>
-                <View style={styles.copy}><Text style={[type.bodyStrong, { color: colors.text }]}>{new Date(item.startsAt).toLocaleTimeString('en-LK', { hour: 'numeric', minute: '2-digit' })} · {fullName(item.customer)}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{item.service?.name ?? 'Service'}{item.staffProfile?.user?.displayName ? ` · ${item.staffProfile.user.displayName}` : ''}</Text></View>
+                <View style={styles.copy}><Text style={[type.bodyStrong, { color: colors.text }]}>{new Date(item.startsAt).toLocaleTimeString('en-LK', { hour: 'numeric', minute: '2-digit' })} · {fullName(item.customer)}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{appointmentServiceNames(item)}{item.staffProfile?.user?.displayName ? ` · ${item.staffProfile.user.displayName}` : ''}</Text></View>
                 <AppStatusBadge label={appointmentStatus[item.status]?.label ?? item.status} tone={appointmentStatus[item.status]?.tone ?? 'neutral'} />
               </View>
             </AppCard>
@@ -108,7 +109,7 @@ export default function AppointmentsScreen() {
         />
       </SafeAreaView>
       <AppointmentDetail appointment={selected.data} visible={!!selectedId} canEdit={can('appointments.write')} loading={selected.isPending} onClose={() => setSelectedId(undefined)} onEdit={(item) => { setSelectedId(undefined); setEditing(item); setFormOpen(true); }} />
-      <AppointmentForm key={editing?.id ?? 'new'} visible={formOpen} appointment={editing} onClose={() => { setFormOpen(false); setEditing(null); }} />
+      <AppointmentForm key={`${editing?.id ?? 'new'}-${formGeneration}`} visible={formOpen} appointment={editing} onClose={() => { setFormOpen(false); setEditing(null); }} onSaved={() => setFormGeneration((generation) => generation + 1)} />
     </Screen>
   );
 }
@@ -160,7 +161,7 @@ function AppointmentDetail({ appointment, visible, canEdit, loading, onClose, on
       <AppInlineError message={cancelError} />
       <AppStatusBadge label={appointmentStatus[appointment.status]?.label ?? appointment.status} tone={appointmentStatus[appointment.status]?.tone ?? 'neutral'} />
       <Text style={[type.heading, { color: colors.text }]}>{fullName(appointment.customer)}</Text>
-      <Text style={[type.body, { color: colors.textMuted }]}>{appointment.service?.name ?? 'Service'} · {formatDateTime(appointment.startsAt, appointment.branch?.timezone)}</Text>
+      <Text style={[type.body, { color: colors.textMuted }]}>{appointmentServiceNames(appointment)} · {formatDateTime(appointment.startsAt, appointment.branch?.timezone)}</Text>
       <Text style={[type.body, { color: colors.textMuted }]}>{appointment.staffProfile?.user?.displayName ?? 'Any available staff'}{appointment.branch?.name ? ` · ${appointment.branch.name}` : ''}</Text>
       {appointment.notes ? <Text style={[type.body, { color: colors.text }]}>{appointment.notes}</Text> : null}
       {canEdit && !['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(appointment.status) ? <><AppButton label="Edit or reschedule" onPress={() => onEdit(appointment)} /><AppButton label="Cancel appointment" variant="danger" onPress={() => setConfirmCancel(true)} /></> : null}
@@ -261,12 +262,12 @@ function useDebounced<T>(value: T, delay = 250) {
   return debounced;
 }
 
-function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; appointment: Appointment | null; onClose: () => void }) {
+function AppointmentForm({ visible, appointment, onClose, onSaved }: { visible: boolean; appointment: Appointment | null; onClose: () => void; onSaved: () => void }) {
   const { colors } = useTheme();
   const toast = useToast();
   const branches = useBranches(), customers = useCustomerList(''), services = useSalonServices(), staff = useSalonStaff();
   const create = useCreateAppointment(), update = useUpdateAppointment();
-  const [branchId, setBranchId] = useState(appointment?.branchId ?? ''), [customerId, setCustomerId] = useState(appointment?.customerId ?? ''), [serviceId, setServiceId] = useState(appointment?.serviceId ?? ''), [staffId, setStaffId] = useState(appointment?.staffProfileId ?? ''), [date, setDate] = useState(appointment ? dateKey(new Date(appointment.startsAt)) : dateKey(new Date())), [time, setTime] = useState(appointment ? new Date(appointment.startsAt).toTimeString().slice(0, 5) : '09:00'), [notes, setNotes] = useState(appointment?.notes ?? ''), [error, setError] = useState(''), [picker, setPicker] = useState<'date' | 'time' | null>(null);
+  const [branchId, setBranchId] = useState(appointment?.branchId ?? ''), [customerId, setCustomerId] = useState(appointment?.customerId ?? ''), [serviceIds, setServiceIds] = useState<string[]>(appointment?.appointmentServices?.map((item) => item.service.id) ?? (appointment?.serviceId ? [appointment.serviceId] : [])), [staffId, setStaffId] = useState(appointment?.staffProfileId ?? ''), [date, setDate] = useState(appointment ? dateKey(new Date(appointment.startsAt)) : dateKey(new Date())), [time, setTime] = useState(appointment ? new Date(appointment.startsAt).toTimeString().slice(0, 5) : '09:00'), [notes, setNotes] = useState(appointment?.notes ?? ''), [error, setError] = useState(''), [picker, setPicker] = useState<'date' | 'time' | null>(null);
   const [phone, setPhone] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -283,8 +284,13 @@ function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; 
   const effectiveCustomerId = isEdit ? appointment.customerId : (customerId || (phoneDigitsCount >= 7 && lookup.data?.found ? lookup.data.customer?.id ?? '' : ''));
   const isNewClient = !isEdit && !effectiveCustomerId;
 
-  const selectedService = services.data?.items.find((item) => item.id === serviceId);
-  const durationMs = (selectedService?.durationMinutes ?? 30) * 60000;
+  const durationMinutes = serviceIds.reduce((total, id) => {
+    const catalogDuration = services.data?.items.find((item) => item.id === id)?.durationMinutes;
+    const appointmentDuration = appointment?.appointmentServices?.find((item) => item.service.id === id)?.service.durationMinutes;
+    const legacyDuration = appointment?.serviceId === id ? appointment.service?.durationMinutes : undefined;
+    return total + (catalogDuration ?? appointmentDuration ?? legacyDuration ?? 30);
+  }, 0);
+  const durationMs = durationMinutes * 60000;
   const branchStaff = useMemo(
     () => (staff.data ?? []).filter((item) => item.active && (!branchId || item.branchId === branchId)),
     [staff.data, branchId],
@@ -327,7 +333,7 @@ function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; 
 
   const submit = async () => {
     setError('');
-    if (!branchId || !serviceId || !date || !time) { setError('Please select a branch, service, date and time before continuing.'); return; }
+    if (!branchId || !serviceIds.length || !date || !time) { setError('Please select a branch, at least one service, date and time before continuing.'); return; }
     if (bookedSlots[time]) { setError('This time slot is already booked. Please choose an available time.'); return; }
     if (!isEdit && !effectiveCustomerId) {
       if (phone.trim() && !/^\+?[\d\s-]{7,20}$/.test(phone.trim())) { setError('Enter a valid mobile number (7–20 digits).'); return; }
@@ -345,12 +351,13 @@ function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; 
             ...(email.trim() ? { email: email.trim().toLowerCase() } : {}),
           },
         }),
-        serviceId,
+        serviceIds,
         staffProfileId: staffId || undefined,
         startsAt: localStart(date, time),
         notes: notes.trim() || undefined,
       };
       if (appointment) await update.mutateAsync({ ...payload, id: appointment.id }); else await create.mutateAsync(payload);
+      onSaved();
       toast.show(appointment ? 'Appointment updated successfully.' : isNewClient ? 'New client saved & appointment booked.' : 'Appointment booked successfully.');
       onClose();
     } catch (reason) { setError(friendlyError(reason, { fallback: feedback.appointment.saveFailed, byStatus: { 409: feedback.appointment.conflict } })); }
@@ -420,7 +427,8 @@ function AppointmentForm({ visible, appointment, onClose }: { visible: boolean; 
         )}
       </View>
     ) : null}
-    <Text style={[type.label, { color: colors.text }]}>Service</Text><View style={styles.wrap}>{services.data?.items.map((item) => <FilterChip key={item.id} label={`${item.name} · ${item.durationMinutes ?? '?'} min`} selected={serviceId === item.id} onPress={() => setServiceId(item.id)} />)}</View>
+    <Text style={[type.label, { color: colors.text }]}>Services (select all that apply)</Text><View style={styles.wrap}>{services.data?.items.map((item) => <FilterChip key={item.id} label={`${item.name} · ${item.durationMinutes ?? '?'} min`} selected={serviceIds.includes(item.id)} onPress={() => setServiceIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])} />)}</View>
+    <Text style={[type.caption, { color: colors.textMuted }]}>{serviceIds.length ? `${serviceIds.length} ${serviceIds.length === 1 ? 'service' : 'services'} · ${durationMinutes} min total · Ends at ${new Date(new Date(localStart(date, time)).getTime() + durationMs).toLocaleTimeString('en-LK', { hour: 'numeric', minute: '2-digit' })}` : 'Select one or more services to calculate the appointment length.'}</Text>
     <SelectionDropdown label="Staff (optional)" value={staff.data?.find((item) => item.id === staffId)?.user.displayName} placeholder="Any available staff" options={(staff.data?.filter((item) => !branchId || item.branchId === branchId) ?? []).map((item) => ({ id: item.id, label: item.user.displayName }))} clearable onChange={setStaffId} />
     <PickerField label="Date" value={date} icon={<CalendarDays color={colors.primary} size={iconSize.md} />} onPress={() => setPicker('date')} />
     <PickerField label="Start time" value={time} icon={<Clock3 color={timeBookedWarning ? colors.danger : colors.primary} size={iconSize.md} />} error={timeBookedWarning} onPress={() => setPicker('time')} />

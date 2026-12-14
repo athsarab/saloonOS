@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import type { Appointment } from '../lib/salon-api';
+import { appointmentServiceNames, type Appointment } from '../lib/salon-api';
 import { appointmentStatus, formatTime, fullName } from '../lib/format';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, type } from '../theme/tokens';
@@ -10,7 +10,7 @@ export function AppointmentRow({ appointment, divider, timeZone }: { appointment
   const { colors } = useTheme();
   const status = appointmentStatus[appointment.status] ?? { label: appointment.status, tone: 'neutral' as const };
   const name = fullName(appointment.customer);
-  const details = [appointment.service?.name ?? 'Service', appointment.staffProfile?.user?.displayName].filter(Boolean).join(' · ');
+  const details = [appointmentServiceNames(appointment), appointment.staffProfile?.user?.displayName].filter(Boolean).join(' · ');
   const time = formatTime(appointment.startsAt, timeZone);
   return (
     <View accessible accessibilityLabel={`${time}, ${name}, ${details}, ${status.label}`} style={[styles.row, divider && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>

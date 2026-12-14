@@ -1,5 +1,5 @@
 import { AppointmentStatus, CatalogItemType, MembershipRole } from '@prisma/client';
-import { IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Matches, Max, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Matches, Max, Min, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class UpdateBusinessDto {
@@ -91,7 +91,8 @@ export class AppointmentDto {
   @IsUUID() branchId!: string;
   @IsOptional() @IsUUID() customerId?: string;
   @IsOptional() @ValidateNested() @Type(() => CustomerDto) customer?: CustomerDto;
-  @IsUUID() serviceId!: string;
+  @IsOptional() @IsUUID() serviceId?: string;
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayUnique() @IsUUID(undefined, { each: true }) serviceIds?: string[];
   @IsOptional() @IsUUID() staffProfileId?: string;
   @IsDateString() startsAt!: string;
   @IsOptional() @IsString() notes?: string;
@@ -101,6 +102,7 @@ export class UpdateAppointmentDto {
   @IsOptional() @IsUUID() branchId?: string;
   @IsOptional() @IsUUID() customerId?: string;
   @IsOptional() @IsUUID() serviceId?: string;
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayUnique() @IsUUID(undefined, { each: true }) serviceIds?: string[];
   @IsOptional() @IsUUID() staffProfileId?: string;
   @IsOptional() @IsDateString() startsAt?: string;
   @IsOptional() @IsString() notes?: string;

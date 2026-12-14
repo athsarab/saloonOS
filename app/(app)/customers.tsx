@@ -17,7 +17,7 @@ import { Screen } from '../../src/components/ui';
 import { emailPattern, friendlyError } from '../../src/lib/errors';
 import { appointmentStatus, formatDateTime, fullName } from '../../src/lib/format';
 import { usePermissions } from '../../src/lib/permissions';
-import { Appointment, CustomerSort, NewCustomer, useCreateCustomer, useCustomer, useCustomerList } from '../../src/lib/salon-api';
+import { Appointment, appointmentServiceNames, CustomerSort, NewCustomer, useCreateCustomer, useCustomer, useCustomerList } from '../../src/lib/salon-api';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { iconSize, layout, radius, spacing, type } from '../../src/theme/tokens';
 
@@ -166,7 +166,7 @@ function CustomerDetailSheet({ customer, visible, loading, onClose }: { customer
       </View>
       {customer.notes ? <Text style={[type.body, { color: colors.text }]}>{customer.notes}</Text> : null}
       <Text style={[type.heading, { color: colors.text }]}>Appointment history</Text>
-      {!customer.appointments.length ? <Text style={[type.body, { color: colors.textMuted }]}>No appointments recorded for this customer.</Text> : customer.appointments.map((item) => <View key={item.id} style={styles.historyRow}><View style={styles.flex}><Text style={[type.bodyStrong, { color: colors.text }]}>{item.service?.name ?? 'Service'}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{formatDateTime(item.startsAt)}</Text></View><AppStatusBadge label={appointmentStatus[item.status]?.label ?? item.status} tone={appointmentStatus[item.status]?.tone ?? 'neutral'} /></View>)}
+      {!customer.appointments.length ? <Text style={[type.body, { color: colors.textMuted }]}>No appointments recorded for this customer.</Text> : customer.appointments.map((item) => <View key={item.id} style={styles.historyRow}><View style={styles.flex}><Text style={[type.bodyStrong, { color: colors.text }]}>{appointmentServiceNames(item)}</Text><Text style={[type.caption, { color: colors.textMuted }]}>{formatDateTime(item.startsAt)}</Text></View><AppStatusBadge label={appointmentStatus[item.status]?.label ?? item.status} tone={appointmentStatus[item.status]?.tone ?? 'neutral'} /></View>)}
     </> : null}
   </AppBottomSheet>;
 }

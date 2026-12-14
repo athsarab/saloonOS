@@ -20,7 +20,7 @@ import { friendlyError } from '../../src/lib/errors';
 import { defaultTimezone, formatDateTime, greeting, saleStatus } from '../../src/lib/format';
 import { lkr } from '../../src/lib/money';
 import { usePermissions } from '../../src/lib/permissions';
-import { useAppointments, useBusinessProfile, useDashboardStats, useMyJobs } from '../../src/lib/salon-api';
+import { appointmentServiceNames, useAppointments, useBusinessProfile, useDashboardStats, useMyJobs } from '../../src/lib/salon-api';
 import { useAuthStore } from '../../src/lib/auth';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { iconSize, layout, radius, spacing, type } from '../../src/theme/tokens';
@@ -203,7 +203,7 @@ export default function HomeScreen() {
                 ) : myJobs.data?.appointments.length || myJobs.data?.sales.length ? (
                   <>
                     {myJobs.data.appointments.slice(0, 3).map((job, index) => (
-                      <AppListItem key={job.id} divider={index > 0} title={job.service?.name ?? 'Completed appointment'} subtitle={`${job.customer.firstName} ${job.customer.lastName ?? ''}`.trim()} trailing={<AppStatusBadge label="Completed" tone="success" />} />
+                      <AppListItem key={job.id} divider={index > 0} title={appointmentServiceNames(job)} subtitle={`${job.customer.firstName} ${job.customer.lastName ?? ''}`.trim()} trailing={<AppStatusBadge label="Completed" tone="success" />} />
                     ))}
                     {myJobs.data.sales.slice(0, Math.max(0, 3 - myJobs.data.appointments.length)).map((sale, index) => (
                       <AppListItem key={sale.id} divider={myJobs.data.appointments.length + index > 0} title={sale.itemName} subtitle={`${sale.sale.receiptNumber} · ${lkr(sale.lineTotalLkr)}`} trailing={<AppStatusBadge label="Sale" tone="accent" />} />

@@ -291,6 +291,7 @@ model CatalogItem {
   tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   saleLines   SaleLine[]
   appointments Appointment[]
+  appointmentServices AppointmentService[]
   @@unique([tenantId, id])
   @@unique([tenantId, name])
   @@index([tenantId, type, active])
@@ -314,12 +315,23 @@ model Appointment {
   branch         Branch            @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   customer       Customer          @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
   service        CatalogItem?      @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Restrict)
+  appointmentServices AppointmentService[]
   staffProfile   StaffProfile?     @relation(fields: [tenantId, staffProfileId], references: [tenantId, id], onDelete: Restrict)
   @@unique([tenantId, id])
   @@index([tenantId, branchId, startsAt])
   @@index([tenantId, startsAt, status, whatsappReminderSentAt])
   @@index([tenantId, customerId])
   @@index([tenantId, staffProfileId, startsAt, endsAt])
+}
+
+model AppointmentService {
+  tenantId      String      @db.Uuid
+  appointmentId String      @db.Uuid
+  serviceId     String      @db.Uuid
+  appointment   Appointment @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: Cascade)
+  service       CatalogItem @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Restrict)
+  @@id([tenantId, appointmentId, serviceId])
+  @@index([tenantId, serviceId])
 }
 
 model StaffSchedule {
