@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 // Set enabled to false to use EXPO_PUBLIC_API_URL for a remote development API.
 const localApi = {
   enabled: true,
-  computerIp: '10.248.208.181',
+  computerIp: '192.168.137.1',
   port: 3000,
 } as const;
 
