@@ -7,7 +7,7 @@ import { AppListItem } from '../../../src/components/AppListItem';
 import { AppEmptyState, AppErrorState, AppLoadingState } from '../../../src/components/AppStates';
 import { AppSectionHeader } from '../../../src/components/AppSectionHeader';
 import { Screen } from '../../../src/components/ui';
-import { useStaffJobs } from '../../../src/lib/salon-api';
+import { appointmentServiceNames, useStaffJobs } from '../../../src/lib/salon-api';
 import { friendlyError } from '../../../src/lib/errors';
 import { formatDateTime } from '../../../src/lib/format';
 import { lkr } from '../../../src/lib/money';
@@ -33,7 +33,7 @@ export default function StaffJobsScreen() {
               <View style={styles.section}>
                 <AppSectionHeader title="Completed appointments" />
                 <AppCard padded={false}>
-                  {data.appointments.length ? data.appointments.map((job, index) => <AppListItem key={job.id} divider={index > 0} title={job.service?.name ?? 'Appointment'} subtitle={`${job.customer.firstName} ${job.customer.lastName ?? ''}`.trim() + ` · ${formatDateTime(job.startsAt)}`} />) : <AppEmptyState compact title="No completed appointments" description="Completed appointments assigned to this member will appear here." />}
+                  {data.appointments.length ? data.appointments.map((job, index) => <AppListItem key={job.id} divider={index > 0} title={appointmentServiceNames(job)} subtitle={`${job.customer.firstName} ${job.customer.lastName ?? ''}`.trim() + ` · ${formatDateTime(job.startsAt)}`} />) : <AppEmptyState compact title="No completed appointments" description="Completed appointments assigned to this member will appear here." />}
                 </AppCard>
               </View>
               <View style={styles.section}>
