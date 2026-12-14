@@ -38,7 +38,7 @@ export class WhatsappReminderService implements OnModuleInit, OnModuleDestroy {
           tenant: { whatsappRemindersEnabled: true },
           customer: { phone: { not: null } },
         },
-        include: { customer: true, service: true, branch: true },
+        include: { customer: true, service: true, appointmentServices: { include: { service: true } }, branch: true },
       });
 
       for (const appointment of appointments) {
@@ -47,7 +47,7 @@ export class WhatsappReminderService implements OnModuleInit, OnModuleDestroy {
           await this.sendReminder(appointment.customer.phone, {
             customerName: [appointment.customer.firstName, appointment.customer.lastName].filter(Boolean).join(' '),
             appointmentTime: appointment.startsAt.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.branch.timezone }),
-            serviceName: appointment.service?.name ?? 'your appointment',
+            serviceName: appointment.appointmentServices.map((item) => item.service.name).join(', ') || appointment.service?.name || 'your appointment',
           });
           await this.db.appointment.updateMany({ where: { id: appointment.id, whatsappReminderSentAt: null }, data: { whatsappReminderSentAt: new Date() } });
         } catch {

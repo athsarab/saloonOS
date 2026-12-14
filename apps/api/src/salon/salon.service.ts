@@ -138,7 +138,7 @@ export class SalonService {
   }
 
   async customer(tenantId: string, id: string) {
-    const customer = await this.db.customer.findFirst({ where: { id, tenantId }, include: { _count: { select: { appointments: true } }, appointments: { orderBy: { startsAt: 'desc' }, take: 50, include: { service: true, staffProfile: { include: { user: { select: { displayName: true } } } } } } } });
+    const customer = await this.db.customer.findFirst({ where: { id, tenantId }, include: { _count: { select: { appointments: true } }, appointments: { orderBy: { startsAt: 'desc' }, take: 50, include: { service: true, appointmentServices: { include: { service: true } }, staffProfile: { include: { user: { select: { displayName: true } } } } } } } });
     if (!customer) throw new NotFoundException('Customer not found');
     return customer;
   }
@@ -227,13 +227,13 @@ export class SalonService {
   async appointments(tenantId: string, query: AppointmentQueryDto, userId?: string, role?: MembershipRole) {
     const staffProfileId = await this.scopedStaffId(tenantId, userId, role, query.staffProfileId);
     const where: Prisma.AppointmentWhereInput = { tenantId, startsAt: { gte: new Date(query.from), lt: new Date(query.to) }, ...(staffProfileId ? { staffProfileId } : {}), ...(query.status ? { status: query.status } : {}) };
-    const [items, total] = await this.db.$transaction([this.db.appointment.findMany({ where, include: { customer: true, service: true, staffProfile: { include: { user: { select: { displayName: true } } } }, branch: true }, orderBy: { startsAt: 'asc' }, skip: query.offset, take: query.limit }), this.db.appointment.count({ where })]);
+    const [items, total] = await this.db.$transaction([this.db.appointment.findMany({ where, include: { customer: true, service: true, appointmentServices: { include: { service: true } }, staffProfile: { include: { user: { select: { displayName: true } } } }, branch: true }, orderBy: { startsAt: 'asc' }, skip: query.offset, take: query.limit }), this.db.appointment.count({ where })]);
     return { items, total, limit: query.limit, offset: query.offset };
   }
 
   async appointment(tenantId: string, id: string, userId?: string, role?: MembershipRole) {
     const staffProfileId = await this.scopedStaffId(tenantId, userId, role);
-    const item = await this.db.appointment.findFirst({ where: { id, tenantId, ...(staffProfileId ? { staffProfileId } : {}) }, include: { customer: true, service: true, staffProfile: { include: { user: { select: { displayName: true } } } }, branch: true } });
+    const item = await this.db.appointment.findFirst({ where: { id, tenantId, ...(staffProfileId ? { staffProfileId } : {}) }, include: { customer: true, service: true, appointmentServices: { include: { service: true } }, staffProfile: { include: { user: { select: { displayName: true } } } }, branch: true } });
     if (!item) throw new NotFoundException('Appointment not found');
     return item;
   }
@@ -243,9 +243,9 @@ export class SalonService {
       throw new BadRequestException('Select an existing customer or enter new customer details');
     }
     const staffProfileId = await this.scopedStaffId(tenantId, userId, role, dto.staffProfileId);
-    const service = await this.db.catalogItem.findFirst({ where: { id: dto.serviceId, tenantId, type: CatalogItemType.SERVICE, active: true } });
-    if (!service?.durationMinutes) throw new ConflictException('Service is unavailable or has no duration');
-    const startsAt = new Date(dto.startsAt); const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60000);
+    const serviceIds = this.resolveAppointmentServiceIds(dto.serviceIds, dto.serviceId);
+    const { durationMinutes } = await this.loadAppointmentServices(tenantId, serviceIds);
+    const startsAt = new Date(dto.startsAt); const endsAt = new Date(startsAt.getTime() + durationMinutes * 60000);
     if (startsAt <= new Date()) throw new ConflictException('Appointment must be in the future');
     if (!(await this.db.branch.findFirst({ where: { id: dto.branchId, tenantId } }))) throw new NotFoundException('Branch not found');
     if (staffProfileId) await this.assertStaff(tenantId, staffProfileId, dto.branchId);
@@ -253,17 +253,17 @@ export class SalonService {
       if (staffProfileId) await this.assertNoConflict(tx, tenantId, staffProfileId, startsAt, endsAt);
       const customerId = await this.resolveOrCreateCustomer(tx, tenantId, dto);
       const created = await tx.appointment.create({
-        data: { tenantId, branchId: dto.branchId, customerId, serviceId: dto.serviceId, staffProfileId, startsAt, endsAt, notes: dto.notes },
-        include: { customer: true, service: true, staffProfile: { include: { user: { select: { displayName: true } } } } },
+        data: { tenantId, branchId: dto.branchId, customerId, serviceId: serviceIds[0], staffProfileId, startsAt, endsAt, notes: dto.notes },
       });
+      await tx.appointmentService.createMany({ data: serviceIds.map((serviceId) => ({ tenantId, appointmentId: created.id, serviceId })) });
       await tx.customer.update({ where: { id: customerId }, data: { loyaltyPoints: { increment: 10 } } });
-      return created;
+      return tx.appointment.findUniqueOrThrow({ where: { id: created.id }, include: { customer: true, service: true, appointmentServices: { include: { service: true } }, staffProfile: { include: { user: { select: { displayName: true } } } } } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async updateAppointment(tenantId: string, id: string, dto: UpdateAppointmentDto, userId?: string, role?: MembershipRole) {
     const scopedStaffId = await this.scopedStaffId(tenantId, userId, role, dto.staffProfileId);
-    const current = await this.db.appointment.findFirst({ where: { id, tenantId, ...(scopedStaffId ? { staffProfileId: scopedStaffId } : {}) } });
+    const current = await this.db.appointment.findFirst({ where: { id, tenantId, ...(scopedStaffId ? { staffProfileId: scopedStaffId } : {}) }, include: { appointmentServices: { select: { serviceId: true } } } });
     if (!current) throw new NotFoundException('Appointment not found');
     if (dto.status === AppointmentStatus.CANCELLED || dto.status === AppointmentStatus.NO_SHOW) {
       return this.db.$transaction(async (tx) => {
@@ -277,15 +277,17 @@ export class SalonService {
         return updated;
       });
     }
-    const serviceId = dto.serviceId ?? current.serviceId;
-    if (!serviceId) throw new ConflictException('Appointment requires a service');
-    const service = await this.db.catalogItem.findFirst({ where: { id: serviceId, tenantId, type: CatalogItemType.SERVICE, active: true } });
-    if (!service?.durationMinutes) throw new ConflictException('Service is unavailable or has no duration');
-    const startsAt = dto.startsAt ? new Date(dto.startsAt) : current.startsAt; const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60000); const staffId = scopedStaffId ?? (dto.staffProfileId === undefined ? current.staffProfileId : dto.staffProfileId);
+    const serviceIds = this.resolveAppointmentServiceIds(dto.serviceIds, dto.serviceId, current.appointmentServices.map((item) => item.serviceId), current.serviceId);
+    const { durationMinutes } = await this.loadAppointmentServices(tenantId, serviceIds);
+    const serviceId = serviceIds[0];
+    const startsAt = dto.startsAt ? new Date(dto.startsAt) : current.startsAt; const endsAt = new Date(startsAt.getTime() + durationMinutes * 60000); const staffId = scopedStaffId ?? (dto.staffProfileId === undefined ? current.staffProfileId : dto.staffProfileId);
     await this.assertReferences(tenantId, dto.branchId ?? current.branchId, dto.customerId ?? current.customerId, staffId);
     return this.db.$transaction(async (tx) => {
       if (staffId) await this.assertNoConflict(tx, tenantId, staffId, startsAt, endsAt, id);
-      const updated = await tx.appointment.update({ where: { id }, data: { ...dto, serviceId, startsAt, endsAt, branchId: dto.branchId ?? current.branchId, customerId: dto.customerId ?? current.customerId, staffProfileId: staffId }, include: { customer: true, service: true, staffProfile: { include: { user: { select: { displayName: true } } } } } });
+      await tx.appointment.update({ where: { id }, data: { serviceId, startsAt, endsAt, branchId: dto.branchId ?? current.branchId, customerId: dto.customerId ?? current.customerId, staffProfileId: staffId, ...(dto.notes !== undefined ? { notes: dto.notes } : {}), ...(dto.status !== undefined ? { status: dto.status } : {}) } });
+      await tx.appointmentService.deleteMany({ where: { tenantId, appointmentId: id } });
+      await tx.appointmentService.createMany({ data: serviceIds.map((selectedServiceId) => ({ tenantId, appointmentId: id, serviceId: selectedServiceId })) });
+      const updated = await tx.appointment.findUniqueOrThrow({ where: { id }, include: { customer: true, service: true, appointmentServices: { include: { service: true } }, staffProfile: { include: { user: { select: { displayName: true } } } } } });
       if (dto.status === AppointmentStatus.COMPLETED && current.status !== AppointmentStatus.COMPLETED) {
         await tx.customer.update({ where: { id: updated.customerId }, data: { loyaltyPoints: { increment: 10 } } });
       }
@@ -305,7 +307,7 @@ export class SalonService {
     if (!id) throw new NotFoundException('Staff profile not found');
     const [staff, appointments, sales] = await Promise.all([
       this.db.staffProfile.findFirst({ where: { tenantId, id }, include: { user: { select: { id: true, displayName: true, email: true } }, branch: { select: { name: true } } } }),
-      this.db.appointment.findMany({ where: { tenantId, staffProfileId: id, status: AppointmentStatus.COMPLETED }, include: { customer: true, service: true }, orderBy: { startsAt: 'desc' }, take: 100 }),
+      this.db.appointment.findMany({ where: { tenantId, staffProfileId: id, status: AppointmentStatus.COMPLETED }, include: { customer: true, service: true, appointmentServices: { include: { service: true } } }, orderBy: { startsAt: 'desc' }, take: 100 }),
       this.db.saleLine.findMany({ where: { tenantId, assignedStaffProfileId: id, sale: { status: 'COMPLETED' } }, include: { sale: { select: { id: true, receiptNumber: true, createdAt: true, customerName: true } } }, orderBy: { createdAt: 'desc' }, take: 100 }),
     ]);
     if (!staff) throw new NotFoundException('Staff profile not found');
@@ -362,4 +364,21 @@ export class SalonService {
   private async assertStaff(tenantId: string, staffId: string, branchId: string) { const staff = await this.db.staffProfile.findFirst({ where: { id: staffId, tenantId, branchId, active: true } }); if (!staff) throw new NotFoundException('Staff profile not found'); }
   private async assertReferences(tenantId: string, branchId: string, customerId: string, staffId?: string | null) { if (!(await this.db.branch.findFirst({ where: { id: branchId, tenantId } }))) throw new NotFoundException('Branch not found'); if (!(await this.db.customer.findFirst({ where: { id: customerId, tenantId } }))) throw new NotFoundException('Customer not found'); if (staffId) await this.assertStaff(tenantId, staffId, branchId); }
   private async assertNoConflict(tx: Prisma.TransactionClient, tenantId: string, staffId: string, startsAt: Date, endsAt: Date, excludeId?: string) { const conflict = await tx.appointment.findFirst({ where: { tenantId, staffProfileId: staffId, status: activeStatuses, startsAt: { lt: endsAt }, endsAt: { gt: startsAt }, ...(excludeId ? { id: { not: excludeId } } : {}) } }); if (conflict) throw new ConflictException('Stylist already has an appointment in this time range'); const timeOff = await tx.staffTimeOff.findFirst({ where: { tenantId, staffId, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } } }); if (timeOff) throw new ConflictException('Stylist is unavailable during this time'); }
+  private resolveAppointmentServiceIds(serviceIds?: string[], serviceId?: string, currentServiceIds: string[] = [], currentServiceId?: string | null) {
+    const ids = serviceIds ?? (serviceId ? [serviceId] : currentServiceIds.length ? currentServiceIds : currentServiceId ? [currentServiceId] : []);
+    if (!ids.length) throw new BadRequestException('Select at least one service');
+    if (new Set(ids).size !== ids.length) throw new BadRequestException('Select each service only once');
+    return ids;
+  }
+  private async loadAppointmentServices(tenantId: string, serviceIds: string[]) {
+    const services = await this.db.catalogItem.findMany({ where: { id: { in: serviceIds }, tenantId, type: CatalogItemType.SERVICE, active: true } });
+    const servicesById = new Map(services.map((service) => [service.id, service]));
+    let durationMinutes = 0;
+    for (const id of serviceIds) {
+      const service = servicesById.get(id);
+      if (!service || service.durationMinutes === null) throw new ConflictException('One or more services are unavailable or have no duration');
+      durationMinutes += service.durationMinutes;
+    }
+    return { durationMinutes };
+  }
 }
