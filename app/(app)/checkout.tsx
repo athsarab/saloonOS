@@ -210,7 +210,7 @@ export default function CheckoutScreen() {
                     <Plus size={18} color={outOfStock ? colors.textSubtle : colors.onPrimary} />
                   </View>
                 </GlassSurface>
-              </AnimatedPressable>
+              </AnimatedPressable> 
             );
           }}
         />
