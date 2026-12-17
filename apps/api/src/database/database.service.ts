@@ -20,7 +20,7 @@ export class DatabaseService extends PrismaClient implements OnModuleInit, OnMod
   async onModuleDestroy() {
     await this.$disconnect();
   }
-
+ 
   async checkConnection(): Promise<boolean> {
     await this.$queryRaw`SELECT 1`;
     return true;
