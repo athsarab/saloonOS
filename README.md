@@ -12,7 +12,7 @@ Android offline cash: see [setup, policy, testing and production limitations](./
 The Checkout and Sales tabs support online cash checkout, pending/verified bank transfers, receipts, refunds, inventory deduction, daily reports, and cash shifts. See [Android setup and acceptance checklist](./docs/POS_CHECKOUT.md) and [test results](./docs/POS_TEST_RESULTS.md).
 
 SalonOS combines an Expo mobile application, a responsive Next.js POS, and an authenticated NestJS/PostgreSQL backend for multi-tenant salon operations.
-
+ 
 ## Stack
 
 - Expo SDK 58, React Native, TypeScript, and Expo Router
